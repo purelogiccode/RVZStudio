@@ -8,7 +8,7 @@ This page covers everything you need to install RVZStudio and convert your first
 |-----------|-------------|
 | Operating system | Windows 10 or later, a modern 64-bit Linux distribution, or macOS 11 or later |
 | Architecture | x64 or ARM64 |
-| Runtime | [.NET 10.0 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) — required for the release builds (framework-dependent single-file) |
+| Runtime | [.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) — required for the release builds (framework-dependent single-file) |
 | Helper tools | Optional: `7za` (archive fallback, all platforms) and `DolphinTool` (fallback engine, Windows releases) |
 
 > RVZStudio's primary engine is the built-in **RVZSharp** library (pure managed code). **DolphinTool**
@@ -30,7 +30,7 @@ RVZStudio locates the helper tools next to the application binary. The expected 
 
 Download the bundle for your platform from the
 [Releases page](https://github.com/purelogiccode/RVZStudio/releases). The latest version is
-**2.5.1**:
+**2.6.0**:
 
 | Platform | x64 | ARM64 |
 |----------|-----|-------|
@@ -39,7 +39,7 @@ Download the bundle for your platform from the
 | macOS | `release_<version>_osx-x64.zip` | `release_<version>_osx-arm64.zip` |
 
 Every bundle is a framework-dependent single-file build: install the
-[.NET 10.0 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) once, then extract the
+[.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) once, then extract the
 bundle and run the application. Each bundle already contains the `7za` archive fallback and, on
 Windows, the optional `DolphinTool` fallback engine.
 
@@ -58,7 +58,7 @@ Windows, the optional `DolphinTool` fallback engine.
 
    ```bash
    mkdir -p ~/apps/RVZStudio
-   unzip release_2.5.1_linux-x64.zip -d ~/apps/RVZStudio
+   unzip release_2.6.0_linux-x64.zip -d ~/apps/RVZStudio
    cd ~/apps/RVZStudio
    chmod +x RVZStudio 7za*
    ./RVZStudio
@@ -73,7 +73,7 @@ Windows, the optional `DolphinTool` fallback engine.
 
    ```bash
    mkdir -p ~/Applications/RVZStudio
-   unzip release_2.5.1_osx-arm64.zip -d ~/Applications/RVZStudio
+   unzip release_2.6.0_osx-arm64.zip -d ~/Applications/RVZStudio
    cd ~/Applications/RVZStudio
    chmod +x RVZStudio 7za*
    ./RVZStudio

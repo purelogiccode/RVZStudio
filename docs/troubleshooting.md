@@ -50,9 +50,19 @@ xattr -dr com.apple.quarantine .
 - **RVZSharp fallback** — if the native engine cannot handle a file it automatically uses
   DolphinTool (when available). A message such as `falling back to DolphinTool` in the log is normal.
 
+## "The destination file system cannot store..." / files larger than 4 GB
+
+Some filesystems have a maximum file size. FAT32, for example, cannot store a single file larger
+than 4 GB, which affects dual-layer Wii images extracted as WBFS or ISO.
+
+- Choose an output folder on NTFS, exFAT or APFS.
+- The log message names the output file and the filesystem limit; the conversion then falls back
+  to DolphinTool, which is subject to the same filesystem limit.
+- This is an environment limitation, not a corrupt input, and it is no longer reported as a bug.
+
 ## "Out of memory" while encoding
 
-- RVZStudio 2.5.1 updates the native engine (RVZSharp 1.1.1) so the encoder is sized to the block
+- RVZStudio 2.6.0 updates the native engine (RVZSharp 1.3.0) so the encoder is sized to the block
   being compressed; the maximum `zstd` level (22) no longer reserves ~128 MB per worker and stays
   usable on typical machines.
 - If memory still runs out, the log states that the native engine ran out of memory and fell back

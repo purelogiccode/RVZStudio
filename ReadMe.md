@@ -1,5 +1,5 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20x64%20%7C%20ARM64-blue)](https://github.com/purelogiccode/RVZStudio/releases)
-[![.NET 10.0](https://img.shields.io/badge/.NET-10.0-blue.svg)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![.NET 11.0](https://img.shields.io/badge/.NET-11.0-blue.svg)](https://dotnet.microsoft.com/download/dotnet/11.0)
 [![Avalonia](https://img.shields.io/badge/UI-Avalonia-purple.svg)](https://avaloniaui.net/)
 [![CI](https://github.com/purelogiccode/RVZStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/purelogiccode/RVZStudio/actions/workflows/ci.yml)
 [![Release](https://github.com/purelogiccode/RVZStudio/actions/workflows/release.yml/badge.svg)](https://github.com/purelogiccode/RVZStudio/actions/workflows/release.yml)
@@ -43,8 +43,10 @@ Full documentation lives in the [`docs/`](docs/README.md) folder:
 
 ## What's New
 
-**Version 2.5.1** updates the built-in RVZSharp engine to 1.1.1, fixing out-of-memory failures
-when encoding with the maximum Zstd compression level. See the
+**Version 2.6.0** moves RVZStudio to **.NET 11** and Avalonia 12.2.1, updates the built-in
+**RVZSharp** engine to **1.3.0**, and fixes two stability issues: Avalonia diagnostic logging can
+no longer crash the render thread, and filesystem file-size limits (such as FAT32's 4 GB limit)
+are handled with a clear message instead of a bug report. See the
 [What's New](docs/WhatsNew.md) page for the full list of changes.
 
 ## Overview
@@ -93,6 +95,7 @@ The application ships for **Windows, Linux and macOS** on both **x64 and ARM64**
 ### Technical Features
 - **Native RVZ Engine**: Built-in `RVZSharp` library encodes, decodes and verifies disc images natively (100% managed codecs), with automatic fallback to `DolphinTool` whenever the library fails or DolphinTool is required.
 - **Library Failure Reporting**: Unexpected `RVZSharp` failures are automatically reported to the Bug Report API so the library can be improved over time; expected user-file failures are logged without bug-report noise.
+- **Filesystem-Aware Output**: If the destination filesystem cannot hold the output (for example a WBFS image larger than 4 GB on FAT32), the application explains the limit and falls back cleanly instead of filing a bug report.
 - **Asynchronous Architecture**: Fully async/await implementation to keep the UI responsive during intensive I/O and processing.
 - **Cross-Architecture Support**: Native support for x64 and ARM64 on Windows, Linux and macOS.
 - **Structured Logging**: Serilog-based logging with rolling daily log files, on-screen log viewer, and automatic bug reporting via custom sinks.
@@ -178,7 +181,7 @@ RVZ integrity:
 
 ## Requirements
 
-- **Runtime**: [.NET 10.0 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (required — release packages are framework-dependent single-file builds)
+- **Runtime**: [.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (required — release packages are framework-dependent single-file builds)
 - **Operating System**: Windows 10 or later, a modern Linux distribution, or macOS (x64 or ARM64)
 - **Dependencies**: The built-in RVZSharp engine requires no external tools. Release packages bundle the 7-Zip `7za` console tool on every platform and the optional DolphinTool fallbacks on Windows:
   - Windows: `DolphinTool.exe` / `DolphinTool_arm64.exe` and `7za.exe` / `7za_arm64.exe`
@@ -323,7 +326,7 @@ publish.ps1                  # Multi-platform publish script
 ```
 
 ### Building from Source
-1. Install [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+1. Install [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 2. Clone the repository
 3. Run `dotnet build` or open in Visual Studio / JetBrains Rider / Visual Studio Code
 

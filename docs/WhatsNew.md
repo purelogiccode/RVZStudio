@@ -1,5 +1,32 @@
 # What's New
 
+## Version 2.6.0
+
+RVZStudio 2.6.0 is a platform and stability release. The application now targets **.NET 11**,
+uses **Avalonia 12.2.1**, and ships with the **RVZSharp 1.3.0** engine.
+
+### Highlights
+
+- **.NET 11** - the application and test suite target `net11.0` and C# 15. Framework-dependent
+  release bundles now require the [.NET 11 runtime](https://dotnet.microsoft.com/download/dotnet/11.0).
+- **Updated engine and libraries** - RVZSharp 1.3.0, Avalonia 12.2.1, Serilog 4.4.2,
+  Serilog.Sinks.File 8.0.0, SharpCompress 0.50.12, current analyzers and the latest test SDK.
+- **CI/CD updated** - the GitHub Actions build, test, publish and release workflows now install
+  the .NET 11 SDK, and `global.json` pins a valid `11.0.100` SDK feature band.
+
+### Fixes
+
+- Fixed a rare crash on Windows 11 where Avalonia's WinUI compositor watchdog logged a
+  `FileNotFoundException` from `LogToTrace` on its render thread and terminated the process.
+  Avalonia diagnostics now go through a non-throwing Serilog delegate.
+- Fixed spurious bug reports when the destination filesystem cannot store a large output file
+  (for example a dual-layer WBFS image on FAT32). The application now deletes the partial file,
+  explains the filesystem limit and falls back to DolphinTool instead of reporting a library
+  defect.
+- Fixed the documentation workflow so changes under `docs/` deploy to GitHub Pages and the wiki
+  automatically, and so the Contributing page renders instead of downloading as raw Markdown.
+- Added regression tests for the filesystem-size-limit classification.
+
 ## Version 2.5.1
 
 RVZStudio 2.5.1 is a maintenance release that fixes out-of-memory failures when encoding with
@@ -50,7 +77,8 @@ rebuilt on **Avalonia UI** and now runs on **Windows, Linux and macOS** on both 
 - **Screenshot capture** — press **F8** to save a PNG of the application window.
 - **Donate button** — support development directly from the header.
 - **Compact single-file bundles** — release packages are framework-dependent single-file binaries
-  (the .NET 10 runtime is required) with the helper tools, license, readme and these notes included.
+  (the .NET 10 runtime was required at the time) with the helper tools, license, readme and these
+  notes included.
 
 ### Improvements
 

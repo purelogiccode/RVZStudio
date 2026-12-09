@@ -3,7 +3,7 @@
 RVZStudio is a cross-platform desktop application for batch converting GameCube and Wii disc
 images to the **RVZ** format, verifying the integrity of existing RVZ files, and extracting RVZ
 images back to ISO, WBFS, GCZ, WIA, CISO or TGC. It runs on **Windows, Linux and macOS** on both
-**x64 and ARM64** architectures and is built with [Avalonia UI](https://avaloniaui.net/) on .NET 10.
+**x64 and ARM64** architectures and is built with [Avalonia UI](https://avaloniaui.net/) on .NET 11.
 
 ![RVZStudio main window](../screenshot.png)
 
@@ -26,10 +26,10 @@ images back to ISO, WBFS, GCZ, WIA, CISO or TGC. It runs on **Windows, Linux and
 Every release is published on the
 [Releases page](https://github.com/purelogiccode/RVZStudio/releases) as
 `release_<version>_<rid>.zip`, for `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`
-and `osx-arm64`. The latest version is **2.5.1**.
+and `osx-arm64`. The latest version is **2.6.0**.
 
 All bundles are framework-dependent single-file builds: install the
-[.NET 10.0 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) once, then extract and run
+[.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) once, then extract and run
 `RVZStudio.exe` (Windows) or `./RVZStudio` (Linux/macOS). The `7za` archive fallback ships in every
 bundle and the optional `DolphinTool` fallback engine ships with the Windows bundles.
 
@@ -37,7 +37,7 @@ bundle and the optional `DolphinTool` fallback engine ships with the Windows bun
 
 - **Batch conversion** — convert many ISO, GCM, WBFS, GCZ, WIA, CISO/WBI, TGC, NFS, NKIT.ISO,
   ZIP, 7Z and RAR inputs to RVZ in a single run, with an optional Scrub setting for Wii discs.
-- **Native RVZ engine** — the built-in [RVZSharp](https://github.com/purelogiccode/RVZSharp) 1.1.1
+- **Native RVZ engine** — the built-in [RVZSharp](https://github.com/purelogiccode/RVZSharp) 1.3.0
   library encodes, decodes and verifies disc images natively, with automatic fallback to
   DolphinTool when needed.
 - **Integrity verification** — check existing RVZ files with the native volume verifier

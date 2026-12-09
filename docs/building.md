@@ -4,11 +4,11 @@ This page explains how to build, test and package RVZStudio from source.
 
 ## Prerequisites
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - Git
 - Optional: Visual Studio 2022+, JetBrains Rider or Visual Studio Code with the C# extension
 
-The repository pins the SDK through `global.json` (`10.0.0`, rolling forward to the latest major).
+The repository pins the SDK through `global.json` (`11.0.100`, rolling forward to the latest major).
 
 ## Clone and build
 
@@ -57,7 +57,7 @@ The test suite is platform-aware and runs on Windows, Linux and macOS.
 `publish.ps1` produces framework-dependent, single-file builds for every supported platform and
 creates one ZIP per runtime identifier. Each bundle contains the single application binary, the
 helper executables (kept outside the single-file bundle so they can be launched as child
-processes), `LICENSE.txt`, `LICENSE-7zip.txt`, `ReadMe.md` and `WhatsNew.md`. The .NET 10 runtime
+processes), `LICENSE.txt`, `LICENSE-7zip.txt`, `ReadMe.md` and `WhatsNew.md`. The .NET 11 runtime
 must be installed on the target machine; pass `-SelfContained` for standalone bundles that embed
 the runtime.
 
@@ -132,7 +132,7 @@ Runs on every push to `master`/`main`, on pull requests, and manually.
 
 ### `release.yml` — publish and release
 
-Triggered by pushing a tag that starts with `v` (for example `v2.5.1`) or manually from the
+Triggered by pushing a tag that starts with `v` (for example `v2.6.0`) or manually from the
 Actions tab.
 
 1. A six-entry matrix publishes every runtime identifier on a matching runner and uploads the
@@ -145,8 +145,9 @@ Actions tab.
 ### `docs.yml` — publish the documentation
 
 Publishes the `docs/` folder to GitHub Pages and mirrors it into the repository wiki. It runs
-manually from the Actions tab, when called by the Release workflow, or (once the `push` trigger
-is uncommented in the workflow) on every change under `docs/`.
+manually from the Actions tab, when called by the Release workflow, and automatically on every
+push to `master`/`main` that changes `docs/`, the screenshots, `LICENSE.txt` or the workflow
+itself.
 
 Prerequisites, configured once in the repository settings:
 
@@ -165,14 +166,14 @@ missing).
 
 ### Cutting a release
 
-1. Update `AssemblyVersion`/`FileVersion` in `RVZStudio/RVZStudio.csproj` (and the test project if
-   desired).
+1. Update `AssemblyVersion`/`FileVersion` in `RVZStudio/RVZStudio.csproj` and
+   `RVZStudio.Tests/RVZStudio.Tests.csproj`.
 2. Commit the version bump.
 3. Tag and push:
 
    ```bash
-   git tag v2.5.1
-   git push origin v2.5.1
+   git tag v2.6.0
+   git push origin v2.6.0
    ```
 
 4. The Release workflow builds and attaches the six ZIP archives, then publishes the
