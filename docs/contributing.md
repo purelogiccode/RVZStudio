@@ -25,6 +25,10 @@ Open an issue at <https://github.com/purelogiccode/RVZStudio/issues> and include
 Please do not attach copyrighted game files. A small corrupt or synthetic sample that reproduces
 the problem is fine.
 
+For security vulnerabilities, do **not** open a public issue. Use the repository's
+[private security advisory](https://github.com/purelogiccode/RVZStudio/security/advisories) and see
+[SECURITY.md](../SECURITY.md) for scope and disclosure details.
+
 ## Development workflow
 
 1. Fork the repository and create a topic branch from `master`.

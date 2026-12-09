@@ -374,6 +374,13 @@ The project includes unit tests covering models and services using xUnit:
 dotnet test
 ```
 
+## Security
+
+Please report vulnerabilities privately through
+[GitHub Security Advisories](https://github.com/purelogiccode/RVZStudio/security/advisories) and
+not in a public issue. See [SECURITY.md](SECURITY.md) for supported versions, scope and the
+disclosure process.
+
 ## Acknowledgements
 
 - **DolphinTool**: Uses `DolphinTool` from the [Dolphin Emulator project](https://dolphin-emu.org/) as a fallback for RVZ conversion, extraction and verification.
