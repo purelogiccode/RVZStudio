@@ -2,8 +2,9 @@
 
 RVZStudio is a cross-platform desktop application for batch converting GameCube and Wii disc
 images to the **RVZ** format, verifying the integrity of existing RVZ files, and extracting RVZ
-images back to ISO, WBFS, GCZ, WIA, CISO or TGC. It runs on **Windows, Linux and macOS** on both
-**x64 and ARM64** architectures and is built with [Avalonia UI](https://avaloniaui.net/) on .NET 11.
+images back to ISO, WBFS, GCZ, WIA, CISO or TGC. It runs on **Windows and Linux** on both
+**x64 and ARM64**, and on **macOS Apple Silicon**, and is built with
+[Avalonia UI](https://avaloniaui.net/) on .NET 11.
 
 ![RVZStudio main window](../screenshot.png)
 
@@ -24,14 +25,20 @@ images back to ISO, WBFS, GCZ, WIA, CISO or TGC. It runs on **Windows, Linux and
 ## Downloads
 
 Every release is published on the
-[Releases page](https://github.com/purelogiccode/RVZStudio/releases) as
-`release_<version>_<rid>.zip`, for `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`
-and `osx-arm64`. The latest version is **2.6.0**.
+[Releases page](https://github.com/purelogiccode/RVZStudio/releases). The latest version is
+**2.7.0**:
 
-All bundles are framework-dependent single-file builds: install the
-[.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) once, then extract and run
-`RVZStudio.exe` (Windows) or `./RVZStudio` (Linux/macOS). The `7za` archive fallback ships in every
-bundle and the optional `DolphinTool` fallback engine ships with the Windows bundles.
+| Platform | Architecture | Packages |
+|----------|--------------|----------|
+| Windows | x64, ARM64 | `release_<version>_win-<arch>.zip`, `RVZStudio_<version>_win-<arch>_Setup.exe` |
+| Linux | x64, ARM64 | `RVZStudio_<version>_linux-<arch>.deb`, `.rpm`, `.AppImage`, `.tar.gz` |
+| macOS | Apple Silicon | `RVZStudio_<version>_osx-arm64.dmg` |
+
+All packages are framework-dependent single-file builds: install the
+[.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) once, then install the
+package or run `RVZStudio.exe` (Windows), `rvzstudio` / the AppImage (Linux), or
+`RVZStudio.app` (macOS). The `7za` archive fallback ships in every package and the optional
+`DolphinTool` fallback engine ships with the Windows packages.
 
 ## What RVZStudio does
 

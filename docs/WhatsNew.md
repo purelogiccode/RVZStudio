@@ -1,5 +1,36 @@
 # What's New
 
+## Version 2.7.0
+
+RVZStudio 2.7.0 expands the release packaging so every supported platform has a native
+installation format.
+
+### Downloads
+
+- **Windows x64 and ARM64** - portable ZIP and an Inno Setup installer (`*_Setup.exe`).
+- **Linux x64 and ARM64** - `.deb`, `.rpm`, `.AppImage` and `.tar.gz` packages.
+- **macOS Apple Silicon** - a `.dmg` containing `RVZStudio.app`.
+
+### Packaging
+
+- Linux packages install the application under `/opt/rvzstudio`, add a `rvzstudio`
+  command and a desktop entry, and include the native `7za` archive fallback.
+- The AppImage and DMG bundle the application, helper tools, license, readme and release
+  notes in a single portable artifact.
+- The Windows installer creates Start Menu and optional desktop shortcuts and can be
+  installed per user without administrator rights.
+- Release artifacts are built natively on Windows, Linux x64/ARM64 and Apple Silicon
+  runners, and the GitHub release description is generated from this What's New section.
+
+### Notes
+
+- Release builds remain framework-dependent: install the [.NET 11 runtime](https://dotnet.microsoft.com/download/dotnet/11.0).
+- macOS releases are now published for Apple Silicon (ARM64) only. Intel Mac users can
+  still build from source with the `osx-x64` runtime identifier.
+- The Linux `.deb`/`.rpm` packages recommend the `dotnet-runtime-11.0` package; install
+  the Microsoft .NET 11 runtime from your distribution's package source or the official
+  installer.
+
 ## Version 2.6.0
 
 RVZStudio 2.6.0 is a platform and stability release. The application now targets **.NET 11**,

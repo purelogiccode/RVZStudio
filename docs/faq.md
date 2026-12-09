@@ -7,8 +7,8 @@ format, verifies RVZ integrity, and extracts RVZ files back to ISO, WBFS, GCZ, W
 
 ### Which platforms are supported?
 
-Windows, Linux and macOS on both x64 and ARM64. See [Getting Started](getting-started.md) for
-installation instructions.
+Windows and Linux on both x64 and ARM64, and macOS on Apple Silicon (ARM64). See
+[Getting Started](getting-started.md) for installation instructions.
 
 ### Is RVZStudio free?
 

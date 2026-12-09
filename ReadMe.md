@@ -1,4 +1,4 @@
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20x64%20%7C%20ARM64-blue)](https://github.com/purelogiccode/RVZStudio/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20x64%2FARM64%20%7C%20macOS%20Apple%20Silicon-blue)](https://github.com/purelogiccode/RVZStudio/releases)
 [![.NET 11.0](https://img.shields.io/badge/.NET-11.0-blue.svg)](https://dotnet.microsoft.com/download/dotnet/11.0)
 [![Avalonia](https://img.shields.io/badge/UI-Avalonia-purple.svg)](https://avaloniaui.net/)
 [![CI](https://github.com/purelogiccode/RVZStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/purelogiccode/RVZStudio/actions/workflows/ci.yml)
@@ -43,17 +43,17 @@ Full documentation lives in the [`docs/`](docs/README.md) folder:
 
 ## What's New
 
-**Version 2.6.0** moves RVZStudio to **.NET 11** and Avalonia 12.2.1, updates the built-in
-**RVZSharp** engine to **1.3.0**, and fixes two stability issues: Avalonia diagnostic logging can
-no longer crash the render thread, and filesystem file-size limits (such as FAT32's 4 GB limit)
-are handled with a clear message instead of a bug report. See the
-[What's New](docs/WhatsNew.md) page for the full list of changes.
+**Version 2.7.0** expands the release packaging: Windows ships as a portable ZIP and an
+Inno Setup installer, Linux as `.deb`, `.rpm`, `.AppImage` and `.tar.gz` for x64 and ARM64, and
+macOS Apple Silicon as a `.dmg`. See the [What's New](docs/WhatsNew.md) page for the full list of
+changes.
 
 ## Overview
 
 RVZStudio is a comprehensive desktop application built with **Avalonia UI** that provides a user-friendly interface for converting multiple GameCube and Wii game files to the RVZ format. The built-in **RVZSharp** library is the primary engine for conversion, extraction and verification, with **DolphinTool** from the Dolphin Emulator project as a fallback, while providing advanced features like batch processing and archive extraction.
 
-The application ships for **Windows, Linux and macOS** on both **x64 and ARM64** architectures.
+The application ships for **Windows and Linux** on both **x64 and ARM64** architectures, and for
+**macOS on Apple Silicon (ARM64)**.
 
 ## Features
 
@@ -97,7 +97,7 @@ The application ships for **Windows, Linux and macOS** on both **x64 and ARM64**
 - **Library Failure Reporting**: Unexpected `RVZSharp` failures are automatically reported to the Bug Report API so the library can be improved over time; expected user-file failures are logged without bug-report noise.
 - **Filesystem-Aware Output**: If the destination filesystem cannot hold the output (for example a WBFS image larger than 4 GB on FAT32), the application explains the limit and falls back cleanly instead of filing a bug report.
 - **Asynchronous Architecture**: Fully async/await implementation to keep the UI responsive during intensive I/O and processing.
-- **Cross-Architecture Support**: Native support for x64 and ARM64 on Windows, Linux and macOS.
+- **Cross-Architecture Support**: Native support for x64 and ARM64 on Windows and Linux, and Apple Silicon (ARM64) on macOS.
 - **Structured Logging**: Serilog-based logging with rolling daily log files, on-screen log viewer, and automatic bug reporting via custom sinks.
 - **Global Error Reporting**: Automatic bug reporting to developers with comprehensive error details.
 - **Process Error Suppression**: Prevents Windows error dialogs from child processes (DolphinTool) from blocking batch operations.
@@ -182,16 +182,25 @@ RVZ integrity:
 ## Requirements
 
 - **Runtime**: [.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (required — release packages are framework-dependent single-file builds)
-- **Operating System**: Windows 10 or later, a modern Linux distribution, or macOS (x64 or ARM64)
+- **Operating System**: Windows 10 or later, a modern 64-bit Linux distribution, or macOS on Apple Silicon (ARM64)
 - **Dependencies**: The built-in RVZSharp engine requires no external tools. Release packages bundle the 7-Zip `7za` console tool on every platform and the optional DolphinTool fallbacks on Windows:
   - Windows: `DolphinTool.exe` / `DolphinTool_arm64.exe` and `7za.exe` / `7za_arm64.exe`
   - Linux/macOS: `7za` / `7za_arm64` (place a `DolphinTool` / `DolphinTool_arm64` binary next to the application to enable the fallback)
 
 ## Installation
 
-1. Download the latest release for your platform from the [Releases page](https://github.com/purelogiccode/RVZStudio/releases)
-2. Extract the archive to a folder of your choice
-3. Run `RVZStudio.exe` (Windows) or `./RVZStudio` (Linux/macOS)
+Download the latest release for your platform from the
+[Releases page](https://github.com/purelogiccode/RVZStudio/releases):
+
+| Platform | Architecture | Packages |
+|----------|--------------|----------|
+| Windows | x64, ARM64 | `release_<version>_win-<arch>.zip`, `RVZStudio_<version>_win-<arch>_Setup.exe` |
+| Linux | x64, ARM64 | `RVZStudio_<version>_linux-<arch>.deb`, `.rpm`, `.AppImage`, `.tar.gz` |
+| macOS | Apple Silicon (ARM64) | `RVZStudio_<version>_osx-arm64.dmg` |
+
+Windows: run the Setup installer or extract the portable ZIP. Linux: install the `.deb`/`.rpm`,
+run the `.AppImage`, or extract the `.tar.gz`. macOS: open the `.dmg` and drag `RVZStudio.app`
+to Applications.
 
 > **Linux/macOS note:** The bundled helper executables must be executable. The application sets the
 > execute permission automatically when needed, but if the application was extracted by a tool that
@@ -333,31 +342,29 @@ publish.ps1                  # Multi-platform publish script
 See the [Building guide](docs/building.md) for full instructions.
 
 ### Publishing
-The `publish.ps1` script produces framework-dependent, single-file builds for every supported
-platform (`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`) and packages
-each one into the `RVZStudio/bin/Release/` release path as `release_<version>_<rid>.zip` with the
-license, readme and What's New files; older bundles are kept next to the new one. Unpacked staging
-output is written to `publish/<rid>/`. The DolphinTool/7za helper executables are placed next to
-the application binary so they can be launched as child processes. Pass `-SelfContained` to embed
-the .NET runtime instead (larger bundles, no runtime required on the target machine).
+The release pipeline produces framework-dependent, single-file builds and native packages for
+every supported platform:
 
-```powershell
-./publish.ps1
-```
+| Platform | Artifacts |
+|----------|-----------|
+| Windows x64/ARM64 | `release_<version>_win-<arch>.zip`, `RVZStudio_<version>_win-<arch>_Setup.exe` |
+| Linux x64/ARM64 | `RVZStudio_<version>_linux-<arch>.deb`, `.rpm`, `.AppImage`, `.tar.gz` |
+| macOS Apple Silicon | `RVZStudio_<version>_osx-arm64.dmg` |
 
-A single target can also be published manually:
-```bash
-dotnet publish RVZStudio/RVZStudio.csproj -c Release -r linux-x64 \
-    --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-```
+`publish.ps1` still creates the portable Windows ZIP and the shared `publish/<rid>/` staging
+output. Linux packages are built by `packaging/linux/build.sh`; the macOS app bundle and DMG by
+`packaging/macos/build.sh`; and the Windows installer by `packaging/windows/package.ps1`.
+The helper executables are placed next to the application binary so they can be launched as child
+processes. Pass `-SelfContained` to `publish.ps1` to embed the .NET runtime for Windows builds
+(larger bundles, no runtime required on the target machine).
 
 ### Continuous Integration
 GitHub Actions pipelines live in `.github/workflows/`:
 
 - **CI** (`ci.yml`) builds and tests on Windows, Linux and macOS for every push and pull request,
-  and smoke-tests Linux publishing.
-- **Release** (`release.yml`) publishes all six runtime identifiers and attaches the ZIP archives
-  to a GitHub Release when a `v*` tag is pushed.
+  and builds the Linux packages and Windows Setup installers as smoke tests.
+- **Release** (`release.yml`) builds the Windows ZIP + Setup, Linux `.deb`/`.rpm`/`.AppImage`/
+  `.tar.gz` and the macOS DMG, then attaches them to a GitHub Release when a `v*` tag is pushed.
 
 See the [Building guide](docs/building.md#continuous-integration) for details.
 

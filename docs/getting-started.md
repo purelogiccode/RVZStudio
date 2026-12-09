@@ -6,8 +6,8 @@ This page covers everything you need to install RVZStudio and convert your first
 
 | Component | Requirement |
 |-----------|-------------|
-| Operating system | Windows 10 or later, a modern 64-bit Linux distribution, or macOS 11 or later |
-| Architecture | x64 or ARM64 |
+| Operating system | Windows 10 or later, a modern 64-bit Linux distribution, or macOS 11 or later on Apple Silicon |
+| Architecture | Windows/Linux: x64 or ARM64; macOS: Apple Silicon (ARM64) |
 | Runtime | [.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) — required for the release builds (framework-dependent single-file) |
 | Helper tools | Optional: `7za` (archive fallback, all platforms) and `DolphinTool` (fallback engine, Windows releases) |
 
@@ -28,66 +28,67 @@ RVZStudio locates the helper tools next to the application binary. The expected 
 
 ## Installation
 
-Download the bundle for your platform from the
+Download the package for your platform from the
 [Releases page](https://github.com/purelogiccode/RVZStudio/releases). The latest version is
-**2.6.0**:
+**2.7.0**:
 
-| Platform | x64 | ARM64 |
-|----------|-----|-------|
-| Windows | `release_<version>_win-x64.zip` | `release_<version>_win-arm64.zip` |
-| Linux | `release_<version>_linux-x64.zip` | `release_<version>_linux-arm64.zip` |
-| macOS | `release_<version>_osx-x64.zip` | `release_<version>_osx-arm64.zip` |
+| Platform | Architecture | Packages |
+|----------|--------------|----------|
+| Windows | x64, ARM64 | `release_<version>_win-<arch>.zip`, `RVZStudio_<version>_win-<arch>_Setup.exe` |
+| Linux | x64, ARM64 | `RVZStudio_<version>_linux-<arch>.deb`, `.rpm`, `.AppImage`, `.tar.gz` |
+| macOS | Apple Silicon | `RVZStudio_<version>_osx-arm64.dmg` |
 
-Every bundle is a framework-dependent single-file build: install the
-[.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) once, then extract the
-bundle and run the application. Each bundle already contains the `7za` archive fallback and, on
-Windows, the optional `DolphinTool` fallback engine.
+Every package is a framework-dependent single-file build: install the
+[.NET 11.0 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) once. Each package already
+contains the `7za` archive fallback and, on Windows, the optional `DolphinTool` fallback engine.
 
 ### Windows
 
-1. Download `release_<version>_win-x64.zip` or `release_<version>_win-arm64.zip` from the
-   [Releases page](https://github.com/purelogiccode/RVZStudio/releases).
-2. Extract the archive to a permanent folder (avoid running directly from an archiver's
-   temporary folder).
-3. Run `RVZStudio.exe`.
+1. Download `RVZStudio_<version>_win-x64_Setup.exe` (or the ARM64 Setup) and run it, or download
+   the portable `release_<version>_win-<arch>.zip` and extract it to a permanent folder.
+2. Run `RVZStudio.exe`.
+
+The installer creates Start Menu shortcuts and an optional desktop shortcut. It installs per
+user and does not require administrator rights.
 
 ### Linux
 
-1. Download `release_<version>_linux-x64.zip` or `release_<version>_linux-arm64.zip`.
-2. Extract the archive, for example:
+Choose one package format for your distribution:
 
-   ```bash
-   mkdir -p ~/apps/RVZStudio
-   unzip release_2.6.0_linux-x64.zip -d ~/apps/RVZStudio
-   cd ~/apps/RVZStudio
-   chmod +x RVZStudio 7za*
-   ./RVZStudio
-   ```
+```bash
+# Debian / Ubuntu
+sudo apt install ./RVZStudio_2.7.0_linux-x64.deb
 
-3. Optionally create a desktop entry or launcher for `RVZStudio`.
+# Fedora / RHEL / openSUSE
+sudo dnf install ./RVZStudio_2.7.0_linux-x64.rpm
+
+# Portable AppImage
+chmod +x RVZStudio_2.7.0_linux-x64.AppImage
+./RVZStudio_2.7.0_linux-x64.AppImage
+
+# Portable tarball
+tar -xzf RVZStudio_2.7.0_linux-x64.tar.gz
+cd RVZStudio
+chmod +x RVZStudio 7za*
+./RVZStudio
+```
+
+Replace `linux-x64` with `linux-arm64` on ARM64 systems. The `.deb` and `.rpm` packages install
+`rvzstudio` under `/opt/rvzstudio` and add a desktop entry.
 
 ### macOS
 
-1. Download `release_<version>_osx-x64.zip` or `release_<version>_osx-arm64.zip`.
-2. Extract the archive and run the binary:
-
-   ```bash
-   mkdir -p ~/Applications/RVZStudio
-   unzip release_2.6.0_osx-arm64.zip -d ~/Applications/RVZStudio
-   cd ~/Applications/RVZStudio
-   chmod +x RVZStudio 7za*
-   ./RVZStudio
-   ```
-
-3. If macOS Gatekeeper blocks the unsigned binaries, allow them in
+1. Download `RVZStudio_<version>_osx-arm64.dmg`.
+2. Open the DMG and drag `RVZStudio.app` to **Applications**.
+3. If Gatekeeper blocks the unsigned application, allow it in
    **System Settings → Privacy & Security** or remove the quarantine attribute:
 
    ```bash
-   xattr -dr com.apple.quarantine .
+   xattr -dr com.apple.quarantine /Applications/RVZStudio.app
    ```
 
 > **Tip:** RVZStudio automatically adds the execute permission to the bundled helper tools when
-> it can. If your extraction tool stripped permissions, the manual `chmod` above is all you need.
+> it can. If your extraction tool stripped permissions, run `chmod +x` on the helper binaries.
 
 ## First launch
 

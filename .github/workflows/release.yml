@@ -17,7 +17,7 @@ env:
 
 jobs:
   publish:
-    name: Publish ${{ matrix.rid }}
+    name: Package ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -28,11 +28,9 @@ jobs:
           - rid: win-arm64
             os: windows-latest
           - rid: linux-x64
-            os: ubuntu-latest
+            os: ubuntu-24.04
           - rid: linux-arm64
-            os: ubuntu-latest
-          - rid: osx-x64
-            os: macos-latest
+            os: ubuntu-24.04-arm
           - rid: osx-arm64
             os: macos-latest
 
@@ -45,15 +43,40 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Publish ${{ matrix.rid }}
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows ZIP and Setup
+        if: runner.os == 'Windows'
         shell: pwsh
-        run: ./publish.ps1 -Rids ${{ matrix.rid }}
+        run: |
+          ./publish.ps1 -Rids ${{ matrix.rid }}
+          ./packaging/windows/package.ps1 -Rid ${{ matrix.rid }}
+
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+
+      - name: Build Linux packages
+        if: runner.os == 'Linux'
+        run: bash packaging/linux/build.sh ${{ matrix.rid }}
+
+      - name: Build macOS DMG
+        if: runner.os == 'macOS'
+        run: bash packaging/macos/build.sh ${{ matrix.rid }}
+
+      - name: List release artifacts
+        shell: bash
+        run: ls -lh RVZStudio/bin/Release
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.rid }}
-          path: RVZStudio/bin/Release/release_*_${{ matrix.rid }}.zip
+          path: RVZStudio/bin/Release/*
           if-no-files-found: error
 
   release:
@@ -94,7 +117,7 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*.zip
+          files: artifacts/*
           body_path: release-notes.md
           generate_release_notes: false
           draft: false

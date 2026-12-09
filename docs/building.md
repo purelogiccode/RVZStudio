@@ -52,52 +52,69 @@ The test suite is platform-aware and runs on Windows, Linux and macOS.
 
 ## Publishing
 
-### Using the publish script
+The release pipeline builds framework-dependent, single-file bundles and native packages:
 
-`publish.ps1` produces framework-dependent, single-file builds for every supported platform and
-creates one ZIP per runtime identifier. Each bundle contains the single application binary, the
-helper executables (kept outside the single-file bundle so they can be launched as child
-processes), `LICENSE.txt`, `LICENSE-7zip.txt`, `ReadMe.md` and `WhatsNew.md`. The .NET 11 runtime
-must be installed on the target machine; pass `-SelfContained` for standalone bundles that embed
-the runtime.
+| Platform | Architecture | Artifacts |
+|----------|--------------|-----------|
+| Windows | x64, ARM64 | `release_<version>_win-<arch>.zip`, `RVZStudio_<version>_win-<arch>_Setup.exe` |
+| Linux | x64, ARM64 | `RVZStudio_<version>_linux-<arch>.deb`, `.rpm`, `.AppImage`, `.tar.gz` |
+| macOS | Apple Silicon | `RVZStudio_<version>_osx-arm64.dmg` |
+
+All artifacts are written to `RVZStudio/bin/Release/`. The staging tree is `publish/<rid>/` and
+contains the single application binary, the helper executables (kept outside the single-file
+bundle so they can be launched as child processes), `LICENSE.txt`, `LICENSE-7zip.txt`, `ReadMe.md`
+and `WhatsNew.md`. The .NET 11 runtime must be installed on the target machine; the packaging
+scripts currently produce framework-dependent builds.
+
+### Windows
+
+Prerequisites: Inno Setup 6 (`ISCC.exe`) for the installer.
 
 ```powershell
-./publish.ps1
+./publish.ps1 -Rids win-x64,win-arm64
+./packaging/windows/package.ps1 -Rid win-x64
+./packaging/windows/package.ps1 -Rid win-arm64
 ```
 
-Results:
+`publish.ps1` creates the portable `release_<version>_<rid>.zip` bundles. The packaging script
+creates per-user Setup installers with Start Menu and optional desktop shortcuts. Pass
+`-SelfContained` to `publish.ps1` to embed the .NET runtime in the Windows ZIP (the Setup script
+packages whatever is in `publish/<rid>`).
 
-```
-RVZStudio/bin/Release/                    # release path: history is kept, never cleaned
-├── release_<version>_win-x64.zip
-├── release_<version>_win-arm64.zip
-├── release_<version>_linux-x64.zip
-├── release_<version>_linux-arm64.zip
-├── release_<version>_osx-x64.zip
-└── release_<version>_osx-arm64.zip
-
-publish/                                  # scratch staging output (safe to delete)
-├── win-x64/        # RVZStudio.exe + helper tools + license/readme/notes
-├── win-arm64/
-├── linux-x64/
-├── linux-arm64/
-├── osx-x64/
-└── osx-arm64/
-```
-
-The bundle name follows the release convention `release_<version>_<rid>.zip` used by every
-historical release and linked from the update check. The release path keeps older bundles, so a
-new publish only refreshes the ZIP for the current version.
-
-Useful switches:
+Useful `publish.ps1` switches:
 
 | Switch | Effect |
 |--------|--------|
-| `-Rids win-x64,linux-x64` | Publish only the listed runtime identifiers. |
+| `-Rids win-x64,win-arm64` | Publish only the listed runtime identifiers. |
 | `-Configuration Debug` | Publish a debug build. |
 | `-SelfContained` | Embed the .NET runtime (larger bundles, no runtime required). |
 | `-OutputPath <dir>` | Write the bundles somewhere other than `RVZStudio/bin/Release`. |
 | `-NoZip` | Skip ZIP creation (staging output in `publish/<rid>` only). |
+
+### Linux
+
+Prerequisites: `dpkg-deb`, `rpmbuild` and `curl`. On Ubuntu/Debian, install `rpm` for `rpmbuild`.
+
+```bash
+bash packaging/linux/build.sh linux-x64
+bash packaging/linux/build.sh linux-arm64
+```
+
+The script publishes the application, then creates the `.tar.gz`, `.deb`, `.rpm` and `.AppImage`
+artifacts. The `.deb`/`.rpm` packages install under `/opt/rvzstudio`, add a `rvzstudio` command and
+a desktop entry. The AppImage is built with `appimagetool` 1.9.1 and does not bundle the .NET
+runtime.
+
+### macOS Apple Silicon
+
+Prerequisites: Xcode command line tools (`sips`, `iconutil`, `hdiutil`, `codesign`).
+
+```bash
+bash packaging/macos/build.sh osx-arm64
+```
+
+The script creates a `RVZStudio.app` bundle, generates the `.icns`, applies an ad-hoc signature,
+and produces a compressed DMG with an Applications shortcut.
 
 ### Manual publish
 
@@ -110,12 +127,9 @@ dotnet publish RVZStudio/RVZStudio.csproj \
     -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-Add `--self-contained true` to embed the .NET runtime instead. The bundle name follows the release
-convention `release_<version>_<rid>.zip`, and the `7za` archive fallback (plus `DolphinTool` on
-Windows) is copied automatically by the build.
-
 Supported runtime identifiers: `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`,
-`osx-arm64`.
+`osx-arm64`. Release artifacts are produced for `win-x64`, `win-arm64`, `linux-x64`,
+`linux-arm64` and `osx-arm64`; Intel macOS can still be built from source.
 
 ## Continuous integration
 
@@ -127,18 +141,24 @@ Runs on every push to `master`/`main`, on pull requests, and manually.
 
 1. **Build & Test** matrix on `windows-latest`, `ubuntu-latest` and `macos-latest`:
    restore, `dotnet build -c Release`, `dotnet test`, and upload of the TRX test results.
-2. **Publish smoke test** on Ubuntu for `linux-x64` and `linux-arm64` to catch packaging
-   regressions.
+2. **Linux package smoke tests** on `ubuntu-24.04` (`linux-x64`) and `ubuntu-24.04-arm`
+   (`linux-arm64`) build the `.deb`, `.rpm`, `.AppImage` and `.tar.gz`.
+3. **Windows Setup smoke tests** build the ZIP and Inno Setup installer for `win-x64` and
+   `win-arm64`.
 
 ### `release.yml` — publish and release
 
-Triggered by pushing a tag that starts with `v` (for example `v2.6.0`) or manually from the
-Actions tab.
+Triggered by pushing a tag that starts with `v` (for example `v2.7.0`) or manually from the
+Actions tab. A manual run builds and uploads the artifacts without creating a release.
 
-1. A six-entry matrix publishes every runtime identifier on a matching runner and uploads the
-   `RVZStudio/bin/Release/release_<version>_<rid>.zip` bundles as artifacts.
-2. A final job downloads all artifacts and creates a GitHub Release with auto-generated release
-   notes and the ZIP files attached. The release job only runs for tag builds.
+1. A five-entry matrix builds `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64` and
+   `osx-arm64` on matching runners:
+   - Windows: portable ZIP and `*_Setup.exe`;
+   - Linux: `.deb`, `.rpm`, `.AppImage` and `.tar.gz`;
+   - macOS: Apple Silicon `.dmg`.
+2. A final job downloads all artifacts and creates a GitHub Release with the matching
+   `## Version <tag>` section from `docs/WhatsNew.md` and every package attached. The release
+   job only runs for tag builds.
 3. After the release is created, the `docs.yml` workflow is called to publish the documentation
    site and the wiki.
 
@@ -172,12 +192,13 @@ missing).
 3. Tag and push:
 
    ```bash
-   git tag v2.6.0
-   git push origin v2.6.0
+   git tag v2.7.0
+   git push origin v2.7.0
    ```
 
-4. The Release workflow builds and attaches the six ZIP archives, then publishes the
-   documentation to GitHub Pages and the wiki.
+4. The Release workflow builds and attaches the Windows ZIP + Setup, Linux `.deb`/`.rpm`/
+   `.AppImage`/`.tar.gz` and the macOS DMG, then publishes the documentation to GitHub Pages and
+   the wiki.
 
 ## Versioning
 

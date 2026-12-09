@@ -8,3 +8,5 @@ riderModule.iml
 *.DotSettings.user
 /bugs.md
 /publish/
+/packaging/linux/.stage/
+/packaging/macos/.stage/

@@ -59,16 +59,18 @@ jobs:
           path: '**/test-results.trx'
           if-no-files-found: ignore
 
-  publish-smoke-test:
-    name: Publish Smoke Test (${{ matrix.rid }})
-    runs-on: ubuntu-latest
+  package-linux:
+    name: Package Linux (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
     needs: build-test
     strategy:
       fail-fast: false
       matrix:
-        rid:
-          - linux-x64
-          - linux-arm64
+        include:
+          - rid: linux-x64
+            os: ubuntu-24.04
+          - rid: linux-arm64
+            os: ubuntu-24.04-arm
 
     steps:
       - name: Checkout
@@ -79,13 +81,61 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Publish
-        shell: pwsh
-        run: ./publish.ps1 -Rids ${{ matrix.rid }} -NoZip
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
 
-      - name: Verify publish output
+      - name: Build Linux packages
+        run: bash packaging/linux/build.sh ${{ matrix.rid }}
+
+      - name: Verify packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for extension in deb rpm AppImage tar.gz; do
+            if ! compgen -G "RVZStudio/bin/Release/*.${extension}" > /dev/null; then
+              echo "Missing .${extension} package" >&2
+              exit 1
+            fi
+          done
+          ls -lh RVZStudio/bin/Release
+
+  package-windows:
+    name: Package Windows Setup (${{ matrix.rid }})
+    runs-on: windows-latest
+    needs: build-test
+    strategy:
+      fail-fast: false
+      matrix:
+        rid:
+          - win-x64
+          - win-arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows ZIP
+        shell: pwsh
+        run: ./publish.ps1 -Rids ${{ matrix.rid }}
+
+      - name: Build Windows Setup
+        shell: pwsh
+        run: ./packaging/windows/package.ps1 -Rid ${{ matrix.rid }}
+
+      - name: Verify packages
         shell: pwsh
         run: |
-          $files = Get-ChildItem "publish/${{ matrix.rid }}" -File
-          if ($files.Count -eq 0) { throw "Publish output is empty" }
+          $files = Get-ChildItem "RVZStudio/bin/Release" -File
+          if (-not ($files | Where-Object Name -Like '*.zip')) { throw "ZIP not found" }
+          if (-not ($files | Where-Object Name -Like '*_Setup.exe')) { throw "Setup not found" }
           $files | Select-Object Name, Length
