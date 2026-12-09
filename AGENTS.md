@@ -154,5 +154,5 @@ Do not create a release tag before the version bump and What's New section are c
 
 - `docs/**/*.md` is the source for GitHub Pages (Jekyll) and the GitHub wiki.
 - `docs/README.md` becomes `Home.md`; `docs/_Sidebar.md` is the wiki sidebar.
-- Update `docs/_Sidebar.md` and `docs/_data/nav.yml` when adding pages.
+- Update `docs/_Sidebar.md` when adding pages.
 - Release notes are generated from the matching `## Version <tag>` section in `docs/WhatsNew.md`.
