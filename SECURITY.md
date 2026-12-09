@@ -76,9 +76,10 @@ there or mention them in the advisory so they can be forwarded.
 
 The repository uses:
 
-- **Dependabot alerts** and automated security updates for NuGet and GitHub Actions.
+- **Dependabot alerts** and automated security updates for NuGet dependencies.
+- **Weekly Dependabot version updates** for NuGet packages and GitHub Actions.
 - **CodeQL** code scanning for C# and GitHub Actions.
-- **Secret scanning** with push protection and validity checks.
+- **Secret scanning** with push protection.
 - **Private vulnerability reporting** through GitHub Security Advisories.
 
 ## Safe harbor
