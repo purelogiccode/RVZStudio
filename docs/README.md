@@ -44,7 +44,7 @@ package or run `RVZStudio.exe` (Windows), `rvzstudio` / the AppImage (Linux), or
 
 - **Batch conversion** — convert many ISO, GCM, WBFS, GCZ, WIA, CISO/WBI, TGC, NFS, NKIT.ISO,
   ZIP, 7Z and RAR inputs to RVZ in a single run, with an optional Scrub setting for Wii discs.
-- **Native RVZ engine** — the built-in [RVZSharp](https://github.com/purelogiccode/RVZSharp) 1.3.0
+- **Native RVZ engine** — the built-in [RVZSharp](https://github.com/purelogiccode/RVZSharp) 1.3.1
   library encodes, decodes and verifies disc images natively, with automatic fallback to
   DolphinTool when needed.
 - **Integrity verification** — check existing RVZ files with the native volume verifier
