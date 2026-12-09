@@ -125,10 +125,11 @@ Key behaviors:
 3. **Native-first conversion** — RVZSharp writes `zstd`, `bzip2`, `lzma` and `lzma2`; `zlib` and
    `lz4` are DolphinTool-only. An optional Scrub setting zeroes non-game Wii partitions before
    encoding.
-4. **Fallback and reporting** — expected user-input failures (corrupt files, format mismatches)
-   and resource limits (`OutOfMemoryException`) are logged at Information level and the file is
-   retried with DolphinTool; unexpected library failures are logged at Error level, which
-   automatically forwards them to the bug-report API.
+4. **Fallback and reporting** — expected user-input failures (corrupt files, format mismatches),
+   resource limits (`OutOfMemoryException`) and output file-system limits (for example a WBFS
+   image larger than 4 GB on FAT32) are logged at Information level and the file is retried with
+   DolphinTool; unexpected library failures are logged at Error level, which automatically
+   forwards them to the bug-report API.
 
 ## Verification and extraction pipelines
 

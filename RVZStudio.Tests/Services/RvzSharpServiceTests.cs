@@ -419,4 +419,30 @@ public class RvzSharpServiceTests : IDisposable
         Assert.False(File.Exists(outputFile));
         Assert.Contains(_logMessages, static m => m.Contains("does not support compression method"));
     }
+
+    [Fact]
+    public void IsOutputFileSystemLimitExceptionRecognizesFileStreamLimit()
+    {
+        // FileStream raises this when a write passes the destination file system's maximum
+        // file size (for example a dual-layer WBFS image on FAT32).
+#pragma warning disable MA0015 // The test reproduces FileStream's "value" parameter name.
+        var exception = new ArgumentOutOfRangeException(
+            "value", "Specified file length was too large for the file system.");
+#pragma warning restore MA0015
+
+        Assert.True(RvzSharpService.IsOutputFileSystemLimitException(exception));
+    }
+
+    [Fact]
+    public void IsOutputFileSystemLimitExceptionIgnoresOtherArgumentOutOfRangeExceptions()
+    {
+#pragma warning disable MA0015 // The test covers unrelated argument names and messages.
+        Assert.False(RvzSharpService.IsOutputFileSystemLimitException(
+            new ArgumentOutOfRangeException("index", "Index was out of range.")));
+        Assert.False(RvzSharpService.IsOutputFileSystemLimitException(
+            new IOException("The disk is full.")));
+        Assert.False(RvzSharpService.IsOutputFileSystemLimitException(
+            new ArgumentOutOfRangeException("value", "Value must be positive.")));
+#pragma warning restore MA0015
+    }
 }

@@ -145,6 +145,17 @@ public class RvzSharpService
             TryDeletePartialOutput(outputFile);
             throw;
         }
+        catch (Exception ex) when (IsOutputFileSystemLimitException(ex))
+        {
+            // The destination file system (for example FAT32) cannot store a file this large.
+            // That is an environment limit, not a library defect, so it stays below the
+            // bug-report threshold and tells the user how to fix it.
+            TryDeletePartialOutput(outputFile);
+            _logger.Information(
+                "The destination file system cannot store {FileName} because it exceeds its maximum file size ({Message}). Choose a folder on a file system that supports large files (NTFS, exFAT or APFS). Falling back to DolphinTool.",
+                Path.GetFileName(outputFile), ex.Message);
+            return false;
+        }
         catch (RvzException ex)
         {
             // Expected user-input failures: corrupt containers, unsupported versions,
@@ -290,6 +301,17 @@ public class RvzSharpService
         {
             TryDeletePartialOutput(outputFile);
             throw;
+        }
+        catch (Exception ex) when (IsOutputFileSystemLimitException(ex))
+        {
+            // The destination file system (for example FAT32) cannot store a file this large.
+            // That is an environment limit, not a library defect, so it stays below the
+            // bug-report threshold and tells the user how to fix it.
+            TryDeletePartialOutput(outputFile);
+            _logger.Information(
+                "The destination file system cannot store {OutputFormat} for {FileName} because it exceeds its maximum file size ({Message}). Choose a folder on a file system that supports large files (NTFS, exFAT or APFS). Falling back to DolphinTool.",
+                format.ToUpperInvariant(), Path.GetFileName(inputFile), ex.Message);
+            return false;
         }
         catch (RvzException ex)
         {
@@ -586,6 +608,28 @@ public class RvzSharpService
             "lzma2" => CompressionType.Lzma2,
             _ => null
         };
+    }
+
+    /// <summary>
+    /// Returns true when an exception reports that the output would exceed the destination
+    /// file system's maximum file size. The .NET file stream raises this as an
+    /// <see cref="ArgumentOutOfRangeException"/> with parameter name <c>value</c> when a
+    /// write passes the limit (FAT32's 4 GB file limit is a common example). It is an
+    /// expected environment limitation, not an RVZSharp defect.
+    /// </summary>
+    /// <param name="exception">The exception thrown while writing the output file.</param>
+    /// <returns>true when the exception represents a file-system size limit; otherwise, false.</returns>
+    internal static bool IsOutputFileSystemLimitException(Exception exception)
+    {
+        if (exception is not ArgumentOutOfRangeException { ParamName: "value" } argument)
+        {
+            return false;
+        }
+
+        // The managed message is localized, so fall back to the platform-neutral frame in the
+        // file stream strategy that raises it. Real library bugs keep the generic Error path.
+        return argument.Message.Contains("file length", StringComparison.OrdinalIgnoreCase)
+               || argument.StackTrace?.Contains("System.IO.Strategies", StringComparison.Ordinal) == true;
     }
 
     /// <summary>
