@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http.Json;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -16,7 +15,6 @@ public class BugReportService : IDisposable
 {
     private readonly HttpClient _httpClient;
     private readonly string _apiUrl;
-    private readonly string _apiKey;
     private readonly string _applicationName;
     private readonly string _applicationVersion;
 
@@ -29,7 +27,6 @@ public class BugReportService : IDisposable
     public BugReportService(string apiUrl, string apiKey, string applicationName)
     {
         _apiUrl = apiUrl;
-        _apiKey = apiKey;
         _applicationName = applicationName;
         _applicationVersion = GetApplicationVersion();
 
@@ -38,7 +35,7 @@ public class BugReportService : IDisposable
         _httpClient = new HttpClient(SharedHttpHandler.Instance, false);
 
         // Set default headers once in the constructor for thread safety
-        _httpClient.DefaultRequestHeaders.Add("X-API-KEY", _apiKey);
+        _httpClient.DefaultRequestHeaders.Add("X-API-KEY", apiKey);
     }
 
     /// <summary>

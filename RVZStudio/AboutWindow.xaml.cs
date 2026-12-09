@@ -43,6 +43,7 @@ public partial class AboutWindow : Window
     /// <param name="e">The event arguments.</param>
     private void CloseButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        _ = (sender, e);
         Close();
     }
 

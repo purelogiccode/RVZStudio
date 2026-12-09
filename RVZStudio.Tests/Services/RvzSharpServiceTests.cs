@@ -425,9 +425,10 @@ public class RvzSharpServiceTests : IDisposable
     {
         // FileStream raises this when a write passes the destination file system's maximum
         // file size (for example a dual-layer WBFS image on FAT32).
+        const string parameterName = "value";
 #pragma warning disable MA0015 // The test reproduces FileStream's "value" parameter name.
         var exception = new ArgumentOutOfRangeException(
-            "value", "Specified file length was too large for the file system.");
+            parameterName, "Specified file length was too large for the file system.");
 #pragma warning restore MA0015
 
         Assert.True(RvzSharpService.IsOutputFileSystemLimitException(exception));
@@ -436,13 +437,15 @@ public class RvzSharpServiceTests : IDisposable
     [Fact]
     public void IsOutputFileSystemLimitExceptionIgnoresOtherArgumentOutOfRangeExceptions()
     {
+        const string indexParameter = "index";
+        const string valueParameter = "value";
 #pragma warning disable MA0015 // The test covers unrelated argument names and messages.
         Assert.False(RvzSharpService.IsOutputFileSystemLimitException(
-            new ArgumentOutOfRangeException("index", "Index was out of range.")));
+            new ArgumentOutOfRangeException(indexParameter, "Index was out of range.")));
         Assert.False(RvzSharpService.IsOutputFileSystemLimitException(
             new IOException("The disk is full.")));
         Assert.False(RvzSharpService.IsOutputFileSystemLimitException(
-            new ArgumentOutOfRangeException("value", "Value must be positive.")));
+            new ArgumentOutOfRangeException(valueParameter, "Value must be positive.")));
 #pragma warning restore MA0015
     }
 }

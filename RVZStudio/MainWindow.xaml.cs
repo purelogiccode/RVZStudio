@@ -283,6 +283,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void Window_Closing(object? sender, WindowClosingEventArgs e)
     {
+        _ = (sender, e);
         lock (_closingLock)
         {
             if (_isClosing)
@@ -363,6 +364,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void Window_KeyDownAsync(object? sender, KeyEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             if (e.Key != Key.F8) return;
@@ -500,6 +502,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void BrowseInputButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var inputFolder = await SelectFolderAsync("Select the folder containing ISO files or archives to convert");
@@ -573,6 +576,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void BrowseOutputButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var outputFolder = await SelectFolderAsync("Select the output folder where RVZ files will be saved");
@@ -589,6 +593,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void StartConversionButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             // Prevent starting multiple operations simultaneously
@@ -745,6 +750,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void CancelButton_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             lock (_ctsLock)
@@ -775,6 +781,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void MainTabControl_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             // SelectionChanged also fires while the XAML tree is still being built, before the
@@ -1119,6 +1126,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void ExitMenuItem_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             Close();
@@ -1131,6 +1139,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void DonateButton_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             OpenUrl("https://www.purelogiccode.com/donate");
@@ -1143,6 +1152,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void AboutMenuItem_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var aboutWindow = new AboutWindow();
@@ -1167,6 +1177,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void CheckForUpdatesMenuItem_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             await CheckForUpdatesAsync(true);
@@ -1362,6 +1373,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void BrowseVerifyFolderButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var verifyFolder = await SelectFolderAsync("Select the folder containing RVZ files to verify");
@@ -1380,6 +1392,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void IncludeSubfoldersVerify_Changed(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var verifyFolder = VerifyFolderTextBox.Text;
@@ -1468,6 +1481,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void SelectAllConversion_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             SetAllSelected(_conversionFiles, true);
@@ -1480,6 +1494,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void DeselectAllConversion_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             SetAllSelected(_conversionFiles, false);
@@ -1492,6 +1507,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void SelectAllVerification_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             SetAllSelected(_verificationFiles, true);
@@ -1504,6 +1520,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void DeselectAllVerification_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             SetAllSelected(_verificationFiles, false);
@@ -1516,6 +1533,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void StartVerifyButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             // Prevent starting multiple operations simultaneously
@@ -1976,6 +1994,7 @@ public partial class MainWindow : Window, IDisposable
     /// </summary>
     private void CompressionMethodComboBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             if (CompressionMethodComboBox?.SelectedItem is not ComboBoxItem selectedItem) return;
@@ -2018,6 +2037,7 @@ public partial class MainWindow : Window, IDisposable
     /// </summary>
     private void CompressionLevelSlider_ValueChanged(object? sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             if (CompressionLevelValue == null) return;
@@ -2081,6 +2101,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void BrowseExtractInputButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var inputFolder = await SelectFolderAsync("Select the folder containing RVZ files to extract");
@@ -2137,6 +2158,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void BrowseExtractOutputButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var outputFolder = await SelectFolderAsync("Select the output folder where ISO files will be saved");
@@ -2153,6 +2175,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void SelectAllExtraction_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             SetAllSelected(_extractionFiles, true);
@@ -2165,6 +2188,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void DeselectAllExtraction_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             SetAllSelected(_extractionFiles, false);
@@ -2177,6 +2201,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void StartExtractionButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             // Prevent starting multiple operations simultaneously
@@ -2422,6 +2447,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void ConversionFilesDataGrid_DragOver(object? sender, DragEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -2435,6 +2461,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void ConversionFilesDataGrid_Drop(object? sender, DragEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var files = GetDroppedFilePaths(e);
@@ -2451,6 +2478,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void VerificationFilesDataGrid_DragOver(object? sender, DragEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -2464,6 +2492,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void VerificationFilesDataGrid_Drop(object? sender, DragEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var files = GetDroppedFilePaths(e);
@@ -2480,6 +2509,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void ExtractionFilesDataGrid_DragOver(object? sender, DragEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -2493,6 +2523,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void ExtractionFilesDataGrid_Drop(object? sender, DragEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var files = GetDroppedFilePaths(e);
@@ -2723,6 +2754,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void BrowseExplorerImageButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var patterns = FileService.GetExplorerExtensions().Select(static ext => "*" + ext).ToList();
@@ -2753,6 +2785,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void OpenExplorerImageButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var path = ExplorerImageTextBox.Text;
@@ -2772,6 +2805,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void RefreshExplorerButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             if (_explorerSession is null) return;
@@ -2786,6 +2820,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void CloseExplorerButton_Click(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             CloseExplorerImage();
@@ -2840,6 +2875,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void ExplorerPartitionComboBox_SelectionChangedAsync(object? sender, SelectionChangedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var session = _explorerSession;
@@ -2872,6 +2908,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void ExplorerTreeView_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             UpdateExplorerSelection(ExplorerTreeView.SelectedItem as ExplorerTreeNode);
@@ -2884,6 +2921,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void CopyOutExplorerButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var session = _explorerSession;
@@ -2944,6 +2982,7 @@ public partial class MainWindow : Window, IDisposable
 
     private async void HashExplorerButton_ClickAsync(object? sender, RoutedEventArgs e)
     {
+        _ = (sender, e);
         try
         {
             var session = _explorerSession;

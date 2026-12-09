@@ -56,7 +56,7 @@ public class UiLogSinkTests
         try
         {
             var sink = new UiLogSink(CultureInfo.InvariantCulture);
-            sink.Emit(CreateEvent(LogEventLevel.Information, "value = {Value}", null));
+            sink.Emit(CreateEvent(LogEventLevel.Information, "value = {Value}"));
 
             var line = Assert.Single(received);
             Assert.Contains("value =", line);
@@ -117,7 +117,7 @@ public class BugReportSinkTests
         {
             reported = true;
             return Task.FromResult(true);
-        }, LogEventLevel.Warning);
+        });
 
         sink.Emit(CreateEvent(LogEventLevel.Information, "info"));
         sink.Emit(CreateEvent(LogEventLevel.Debug, "debug"));

@@ -293,9 +293,8 @@ public class DiscExplorerServiceTests : IDisposable
         using var session = _service.TryOpen(WriteDisc("game.iso"));
         Assert.NotNull(session);
 
-        var exception = Record.Exception(() => session.SelectPartition(1));
+        session.SelectPartition(1);
 
-        Assert.Null(exception);
         Assert.Equal(0, session.PartitionIndex);
     }
 

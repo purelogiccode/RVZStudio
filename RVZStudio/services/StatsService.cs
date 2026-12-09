@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Reflection;
 using Serilog;
 
@@ -12,7 +11,6 @@ public class StatsService : IDisposable
 {
     private readonly HttpClient _httpClient;
     private readonly string _apiUrl;
-    private readonly string _apiKey;
     private readonly string _applicationId;
     private readonly string _applicationVersion;
 
@@ -33,14 +31,13 @@ public class StatsService : IDisposable
     internal StatsService(string apiUrl, string apiKey, string applicationId, HttpMessageHandler handler)
     {
         _apiUrl = apiUrl;
-        _apiKey = apiKey;
         _applicationId = applicationId;
         _applicationVersion = GetApplicationVersion();
 
         _httpClient = new HttpClient(handler, false);
 
         // Use Bearer token for authentication as required by the Stats API
-        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
     }
 
     /// <summary>

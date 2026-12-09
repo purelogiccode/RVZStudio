@@ -60,7 +60,7 @@ public class ScreenshotService
             var fileName = $"Screenshot_{DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", CultureInfo.InvariantCulture)}.png";
             var filePath = SaveScreenshot(
                 fileName,
-                path => renderBitmap.Save(path, PngBitmapEncoderOptions.Default),
+                renderBitmap,
                 GetPrimaryScreenshotFolder(),
                 GetFallbackScreenshotFolder());
 
@@ -92,6 +92,24 @@ public class ScreenshotService
     {
         return TrySaveToFolder(fileName, save, primaryFolder)
                ?? TrySaveToFolder(fileName, save, fallbackFolder);
+    }
+
+    /// <summary>
+    /// Saves a rendered bitmap to the primary folder and, when that fails, to the fallback folder.
+    /// </summary>
+    /// <param name="fileName">The screenshot file name.</param>
+    /// <param name="bitmap">The rendered bitmap to encode.</param>
+    /// <param name="primaryFolder">The preferred destination folder.</param>
+    /// <param name="fallbackFolder">The folder used when the primary folder cannot be written.</param>
+    /// <returns>The saved file path, or null when both locations failed.</returns>
+    internal string? SaveScreenshot(string fileName, RenderTargetBitmap bitmap, string primaryFolder,
+        string fallbackFolder)
+    {
+        return SaveScreenshot(
+            fileName,
+            path => bitmap.Save(path, PngBitmapEncoderOptions.Default),
+            primaryFolder,
+            fallbackFolder);
     }
 
     /// <summary>
