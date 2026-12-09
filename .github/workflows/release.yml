@@ -74,11 +74,29 @@ jobs:
       - name: List release files
         run: ls -la artifacts
 
+      - name: Prepare release notes from What's New
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          awk -v version="$version" '
+            $0 == "## Version " version { found = 1 }
+            found && /^## Version / && $0 != "## Version " version { exit }
+            found { print }
+          ' docs/WhatsNew.md > release-notes.md
+
+          if [ ! -s release-notes.md ]; then
+            echo "::error::No '## Version ${version}' section found in docs/WhatsNew.md."
+            exit 1
+          fi
+
+          cat release-notes.md
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           files: artifacts/*.zip
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: false
           draft: false
           prerelease: false
 
