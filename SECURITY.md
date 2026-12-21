@@ -6,8 +6,8 @@ Security fixes are provided for the latest released version.
 
 | Version | Supported |
 |---------|-----------|
-| 2.7.x | Yes |
-| 2.6.x and older | No |
+| 2.8.x | Yes |
+| 2.7.x and older | No |
 
 Please upgrade to the latest release before reporting a problem. Release packages are published on
 the [Releases page](https://github.com/purelogiccode/RVZStudio/releases).

@@ -148,7 +148,7 @@ Runs on every push to `master`/`main`, on pull requests, and manually.
 
 ### `release.yml` — publish and release
 
-Triggered by pushing a tag that starts with `v` (for example `v2.7.0`) or manually from the
+Triggered by pushing a tag that starts with `v` (for example `v2.8.0`) or manually from the
 Actions tab. A manual run builds and uploads the artifacts without creating a release.
 
 1. A five-entry matrix builds `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64` and
@@ -156,9 +156,10 @@ Actions tab. A manual run builds and uploads the artifacts without creating a re
    - Windows: portable ZIP and `*_Setup.exe`;
    - Linux: `.deb`, `.rpm`, `.AppImage` and `.tar.gz`;
    - macOS: Apple Silicon `.dmg`.
-2. A final job downloads all artifacts and creates a GitHub Release with the matching
-   `## Version <tag>` section from `docs/WhatsNew.md` and every package attached. The release
-   job only runs for tag builds.
+2. A final job downloads all artifacts, writes `SHA256SUMS.txt` for every package and creates a
+   GitHub Release with the matching `## Version <tag>` section from `docs/WhatsNew.md` and every
+   package plus the checksum file attached. The release job only runs for tag builds; the
+   automatic updater verifies downloaded packages against this checksum file.
 3. After the release is created, the `docs.yml` workflow is called to publish the documentation
    site and the wiki.
 
@@ -192,13 +193,14 @@ missing).
 3. Tag and push:
 
    ```bash
-   git tag v2.7.0
-   git push origin v2.7.0
+   git tag v2.8.0
+   git push origin v2.8.0
    ```
 
 4. The Release workflow builds and attaches the Windows ZIP + Setup, Linux `.deb`/`.rpm`/
-   `.AppImage`/`.tar.gz` and the macOS DMG, then publishes the documentation to GitHub Pages and
-   the wiki.
+   `.AppImage`/`.tar.gz`, the macOS DMG and `SHA256SUMS.txt`, then publishes the documentation to
+   GitHub Pages and the wiki. Future clients can update automatically from releases that include
+   the checksum file.
 
 ## Versioning
 

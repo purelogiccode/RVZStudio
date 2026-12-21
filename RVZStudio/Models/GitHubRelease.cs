@@ -24,4 +24,7 @@ public sealed class GitHubRelease
 
     /// <summary>Gets or sets a value indicating whether this is a draft release.</summary>
     [JsonPropertyName("draft")] public bool Draft { get; set; }
+
+    /// <summary>Gets or sets the downloadable assets attached to the release.</summary>
+    [JsonPropertyName("assets")] public List<GitHubReleaseAsset> Assets { get; set; } = [];
 }

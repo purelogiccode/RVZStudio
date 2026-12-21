@@ -63,7 +63,8 @@ public class OperationTypeTests
         Assert.Contains(OperationType.Conversion, values);
         Assert.Contains(OperationType.Verification, values);
         Assert.Contains(OperationType.Extraction, values);
-        Assert.Equal(4, values.Length);
+        Assert.Contains(OperationType.Update, values);
+        Assert.Equal(5, values.Length);
     }
 
     [Fact]

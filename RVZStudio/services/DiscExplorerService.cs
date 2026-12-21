@@ -256,13 +256,13 @@ public sealed class DiscExplorerSession : IDisposable
     /// <returns>The hash as an uppercase hex string.</returns>
     public string ComputeSha256(DiscFileInfo file, CancellationToken cancellationToken)
     {
+        if (file.IsDirectory)
+        {
+            throw new ArgumentException("Directories cannot be hashed.", nameof(file));
+        }
+
         try
         {
-            if (file.IsDirectory)
-            {
-                throw new ArgumentException("Directories cannot be hashed.", nameof(file));
-            }
-
             lock (_readLock)
             {
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

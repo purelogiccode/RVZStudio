@@ -127,6 +127,14 @@ jobs:
 
           cat release-notes.md
 
+      - name: Create checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          sha256sum release_* RVZStudio_* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:

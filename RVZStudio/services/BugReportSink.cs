@@ -10,6 +10,13 @@ namespace RVZStudio.services;
 /// </summary>
 public class BugReportSink : ILogEventSink
 {
+    /// <summary>
+    /// Log-event property marking an event that the caller has already submitted to the
+    /// bug report service directly (for example during fatal shutdown paths where the
+    /// fire-and-forget sink may not finish before the process exits).
+    /// </summary>
+    internal const string ReportedExternallyProperty = "ReportedExternally";
+
     private readonly Func<string, Exception?, Task<bool>> _reporter;
     private readonly IFormatProvider? _formatProvider;
     private readonly LogEventLevel _minimumLevel;
@@ -58,6 +65,9 @@ public class BugReportSink : ILogEventSink
     public void Emit(LogEvent logEvent)
     {
         if (logEvent.Level < _minimumLevel) return;
+
+        // Fatal paths report once synchronously; skip the fire-and-forget duplicate.
+        if (logEvent.Properties.ContainsKey(ReportedExternallyProperty)) return;
 
         var message = logEvent.RenderMessage(_formatProvider);
         var exception = logEvent.Exception;

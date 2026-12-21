@@ -17,9 +17,27 @@ The main window is divided into four regions:
 
 The header buttons are always available:
 
-- **Updates** — manually checks GitHub for a newer release.
-- **About** — opens the About window with the version, links and acknowledgements.
-- **Exit** — closes the application. If an operation is running, it is cancelled first.
+- **Updates** - manually checks GitHub for a newer release and offers the automatic update when one
+  is available.
+- **About** - opens the About window with the version, links and acknowledgements.
+- **Exit** - closes the application. If an operation is running, it is cancelled first.
+
+### Automatic updates
+
+RVZStudio checks for updates on startup and when **Updates** is clicked. When a newer release is
+available and the installation supports in-place updates:
+
+1. Confirm the prompt to download and install the update.
+2. The download progress and percentage appear in the progress bar and status bar. The **Cancel**
+   button stops the download and discards the partial update.
+3. RVZStudio verifies the package against the release's `SHA256SUMS.txt`, stages it and closes.
+4. A small detached updater waits for the application to exit, replaces the application files and
+   restarts RVZStudio in the new version.
+
+Supported targets are the Windows portable ZIP or Setup installer, Linux AppImage or portable
+`.tar.gz`, and the macOS `RVZStudio.app` bundle. System-managed Linux packages (`.deb`/`.rpm`) or
+a folder without write permission show the release download page instead. If a download or
+verification fails, the error is explained and you can open the release page manually.
 
 ## Convert to RVZ
 

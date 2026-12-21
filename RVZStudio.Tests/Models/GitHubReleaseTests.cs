@@ -90,6 +90,38 @@ public class GitHubReleaseTests
     }
 
     [Fact]
+    public void DeserializeReleaseWithAssetsReturnsAssetDetails()
+    {
+        const string json = """
+                            {
+                                "tag_name": "v2.8.0",
+                                "assets": [
+                                    {
+                                        "name": "SHA256SUMS.txt",
+                                        "browser_download_url": "https://github.com/user/repo/releases/download/v2.8.0/SHA256SUMS.txt",
+                                        "size": 256
+                                    },
+                                    {
+                                        "name": "release_2.8.0_win-x64.zip",
+                                        "browser_download_url": "https://github.com/user/repo/releases/download/v2.8.0/release_2.8.0_win-x64.zip",
+                                        "size": 123456
+                                    }
+                                ]
+                            }
+                            """;
+
+        var release = JsonSerializer.Deserialize<GitHubRelease>(json);
+
+        Assert.NotNull(release);
+        Assert.Equal(2, release.Assets.Count);
+        Assert.Equal("SHA256SUMS.txt", release.Assets[0].Name);
+        Assert.Equal(256, release.Assets[0].Size);
+        Assert.Equal("release_2.8.0_win-x64.zip", release.Assets[1].Name);
+        Assert.Equal(123456, release.Assets[1].Size);
+        Assert.StartsWith("https://github.com/", release.Assets[1].BrowserDownloadUrl, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DeserializeExtraFieldIsGraceful()
     {
         const string json = """

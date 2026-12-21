@@ -99,6 +99,52 @@ public class UiLogSinkTests
             UiLogSink.MessageLogged -= handler;
         }
     }
+
+    [Fact]
+    public void EmitSwallowsSubscriberExceptions()
+    {
+        EventHandler<UiLogSink.LogMessageEventArgs> handler = (_, _) =>
+            throw new InvalidOperationException("subscriber failed");
+        UiLogSink.MessageLogged += handler;
+
+        try
+        {
+            var sink = new UiLogSink();
+
+            var exception = Record.Exception(() => sink.Emit(CreateEvent(LogEventLevel.Information, "hello")));
+
+            Assert.Null(exception);
+        }
+        finally
+        {
+            UiLogSink.MessageLogged -= handler;
+        }
+    }
+
+    [Fact]
+    public void EmitIgnoresReentrantEventsFromTheSameThread()
+    {
+        var received = new List<string>();
+        var sink = new UiLogSink();
+        EventHandler<UiLogSink.LogMessageEventArgs> handler = (_, e) =>
+        {
+            received.Add(e.Message);
+            sink.Emit(CreateEvent(LogEventLevel.Information, "nested"));
+        };
+        UiLogSink.MessageLogged += handler;
+
+        try
+        {
+            sink.Emit(CreateEvent(LogEventLevel.Information, "outer"));
+
+            var line = Assert.Single(received);
+            Assert.Contains("outer", line);
+        }
+        finally
+        {
+            UiLogSink.MessageLogged -= handler;
+        }
+    }
 }
 
 public class BugReportSinkTests
@@ -192,6 +238,24 @@ public class BugReportSinkTests
 
         // The reporter delegate ran and its exception was swallowed by the sink.
         await called.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void EmitSkipsEventsReportedExternally()
+    {
+        var reported = false;
+        var sink = new BugReportSink((_, _) =>
+        {
+            reported = true;
+            return Task.FromResult(true);
+        });
+
+        var template = new MessageTemplateParser().Parse("fatal error");
+        var property = new LogEventProperty(BugReportSink.ReportedExternallyProperty, new ScalarValue(true));
+        sink.Emit(new LogEvent(DateTimeOffset.Now, LogEventLevel.Fatal, new OutOfMemoryException(), template,
+            [property]));
+
+        Assert.False(reported);
     }
 
     [Fact]

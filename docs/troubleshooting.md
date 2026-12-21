@@ -88,6 +88,21 @@ refuses these combinations to avoid converting a folder into itself.
 - Verify your internet connection and that GitHub is reachable.
 - Manual update checks show a dialog with the reason (network error, timeout).
 
+## Automatic update fails or is unavailable
+
+- Automatic updating requires a published single-file build and a release with `SHA256SUMS.txt`.
+  Older releases without the checksum file fall back to the release download page.
+- Linux `.deb`/`.rpm` installs under `/opt/rvzstudio`, read-only folders and Intel macOS builds
+  cannot update in place; use the release page or your package manager.
+- If a download is interrupted, click **Cancel** and try again. Partial downloads are discarded
+  automatically.
+- The update helper writes its diagnostics to `updater-log-YYYYMMDD.txt` in the same logs folder
+  as the application log (`%LocalAppData%\RVZStudio\logs` on Windows,
+  `~/.local/share/RVZStudio/logs` on Linux, `~/Library/Application Support/RVZStudio/logs` on
+  macOS).
+- If the update still fails, download the latest package from the release page and install it
+  manually.
+
 ## Usage statistics / bug reports
 
 RVZStudio sends an anonymous launch statistic and automatically reports warnings and errors to the

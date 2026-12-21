@@ -26,7 +26,7 @@ images back to ISO, WBFS, GCZ, WIA, CISO or TGC. It runs on **Windows and Linux*
 
 Every release is published on the
 [Releases page](https://github.com/purelogiccode/RVZStudio/releases). The latest version is
-**2.7.0**:
+**2.8.0**:
 
 | Platform | Architecture | Packages |
 |----------|--------------|----------|
@@ -44,9 +44,12 @@ package or run `RVZStudio.exe` (Windows), `rvzstudio` / the AppImage (Linux), or
 
 - **Batch conversion** — convert many ISO, GCM, WBFS, GCZ, WIA, CISO/WBI, TGC, NFS, NKIT.ISO,
   ZIP, 7Z and RAR inputs to RVZ in a single run, with an optional Scrub setting for Wii discs.
-- **Native RVZ engine** — the built-in [RVZSharp](https://github.com/purelogiccode/RVZSharp) 1.3.1
+- **Native RVZ engine** - the built-in [RVZSharp](https://github.com/purelogiccode/RVZSharp) 1.4.0
   library encodes, decodes and verifies disc images natively, with automatic fallback to
   DolphinTool when needed.
+- **Verified automatic updates** - check GitHub releases in the app, download the matching package
+  with progress and cancel support, verify it against `SHA256SUMS.txt`, and restart through the
+  detached updater.
 - **Integrity verification** — check existing RVZ files with the native volume verifier
   (partition hash trees, TMD/H3 tables) and CRC-32/MD5/SHA-1 hashes, with DolphinTool fallback,
   and optionally move results into `_Success` / `_Failed` folders.

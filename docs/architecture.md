@@ -66,7 +66,7 @@ flowchart LR
 
 | Component | Responsibility |
 |-----------|----------------|
-| `Program` | Entry point; configures the Avalonia `AppBuilder` and starts the classic desktop lifetime. |
+| `Program` | Entry point; starts the classic desktop lifetime or the detached update helper (`--apply-update`). |
 | `App` | Application-wide resources and styles, Serilog bootstrap, global exception handling, service singletons. |
 | `MainWindow` | The whole main UI: tab orchestration, file lists, progress, statistics, log viewer and drag and drop. |
 | `AboutWindow` | Version, description and acknowledgements. |
@@ -86,7 +86,8 @@ service callbacks onto the Avalonia dispatcher. There is no MVVM framework.
 | `FileService` | Extension sets, filtering and base-name handling for compound extensions such as `.nkit.iso`. |
 | `RvzSharpService` | Native encode/decode/verify via the RVZSharp library, disc metadata, hashes and input pre-validation. |
 | `ScreenshotService` | `F8` window capture using Avalonia `RenderTargetBitmap`. |
-| `UpdateService` | GitHub Releases API client with semantic version comparison. |
+| `UpdateService` | GitHub Releases API client, semantic version comparison, package selection, SHA-256 verification and update staging. |
+| `UpdateApplier` | Detached helper (`--apply-update <manifest>`) that waits for exit, applies the staged update and relaunches. |
 | `BugReportService` | Sends error reports with environment and stack-trace details. |
 | `StatsService` | Sends anonymous launch statistics. |
 | `ProcessHelper` | Child-process helpers: Windows error-dialog suppression and Unix execute bits. |
@@ -147,13 +148,39 @@ Key behaviors:
   with `CopyFileTo`; hashing feeds those bytes into an `IncrementalHash` sink. Entry names are
   sanitized so hostile FST names cannot escape the destination folder.
 
+## Automatic update pipeline
+
+1. **Check** - `UpdateService` reads the latest GitHub release, ignores drafts and pre-releases,
+   and compares the normalized tag version with the assembly version.
+2. **Plan** - when an update is available, the service selects the release asset for the running
+   platform, architecture and installation layout:
+   - Windows Inno Setup installer for installer-managed apps, otherwise portable ZIP when the
+     app folder is writable (or the silent Setup installer when read-only);
+   - Linux AppImage or portable `.tar.gz` (system packages installed under `/opt` fall back to the
+     release page);
+   - macOS Apple Silicon DMG for `RVZStudio.app`.
+3. **Verify** - the release must publish `SHA256SUMS.txt`. The selected package is downloaded
+   over HTTPS from `github.com`, its size is checked and its SHA-256 digest must match.
+4. **Stage** - ZIP and `tar.gz` payloads are extracted with path-traversal and link-entry
+   protection; a manifest and a copy of the running executable are staged in the per-user update
+   cache.
+5. **Apply** - the copied executable starts with `--apply-update <manifest>` before Avalonia
+   initializes, waits for the parent process to exit, replaces the files or app bundle, and
+   relaunches the updated application.
+
+`MainWindow` shows download progress in the progress area and keeps the normal Cancel button
+available. If automatic updating is unavailable or fails, the user can open the release page
+instead. Update failures are expected environmental conditions and are logged at Information
+level.
+
 ## Threading and responsiveness
 
 - Batch operations run on the thread pool (`Task.Run`) with a `CancellationTokenSource` per run.
 - Service progress callbacks are marshalled to the UI with `Dispatcher.UIThread.Post` /
   `InvokeAsync`.
-- Log events are buffered through an unbounded `Channel<string>` and applied to the UI in batches
-  of up to 50 lines, which keeps the interface responsive under heavy output.
+- Log events are buffered through the thread-safe, bounded `LogViewBuffer` and flushed to the UI
+  by a 100 ms timer in batches of up to 200 lines, which keeps the interface responsive under
+  heavy output.
 - Child processes are killed on cancellation; the application waits briefly for cleanup before
   allowing the window to close.
 
@@ -167,8 +194,9 @@ Serilog is configured at startup with three sinks:
 | `BugReportSink` | The bug-report API for `Warning` and above. |
 | File sink | Rolling daily files in the platform's local application data folder (10 MB per file, 14 files retained). |
 
-The log viewer keeps at most 5,000 lines; it auto-scrolls only when the user is already at the
-bottom.
+The log viewer keeps at most 2,000 lines, 1,000 characters per line and 200,000 displayed
+characters; it auto-scrolls only when the user is already at the bottom. The complete log is
+always written to the rolling file (the update helper uses `updater-log-YYYYMMDD.txt`).
 
 ## Platform integration
 
@@ -186,13 +214,13 @@ bottom.
 
 ```
 RVZStudio/
-├── Program.cs               # AppBuilder bootstrap
+├── Program.cs               # AppBuilder bootstrap and update-helper mode
 ├── App.axaml(.cs)           # Resources, styles, logging, global error handling
 ├── MainWindow.axaml(.cs)    # Main UI and orchestration
 ├── AboutWindow.axaml(.cs)   # About dialog
 ├── dialogs/                 # Cross-platform message box
-├── services/                # Conversion, verification, extraction, logging, HTTP services
-├── models/                  # FileItem, GitHubRelease, SystemInfo
+├── services/                # Conversion, verification, extraction, logging, HTTP and update services
+├── models/                  # FileItem, GitHubRelease, update models, SystemInfo
 ├── icon/                    # Application icons
 ├── images/                  # UI images
 └── tools/                   # Bundled 7za binaries per runtime identifier

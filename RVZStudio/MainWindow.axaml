@@ -19,7 +19,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" ToolTip.Tip="Application commands">
-                    <Button Click="CheckForUpdatesMenuItem_ClickAsync" Theme="{StaticResource ActionButtonStyle}" Background="{StaticResource InfoTextBrush}" ToolTip.Tip="Check for application updates">
+                    <Button x:Name="CheckForUpdatesButton" Click="CheckForUpdatesMenuItem_ClickAsync" Theme="{StaticResource ActionButtonStyle}" Background="{StaticResource InfoTextBrush}" ToolTip.Tip="Check for application updates">
                         <StackPanel Orientation="Horizontal" ToolTip.Tip="Check for application updates">
                             <Image Source="avares://RVZStudio/images/update.png" Width="16" Height="16" Margin="0,0,5,0" ToolTip.Tip="Update icon" />
                             <TextBlock Text="Updates" Foreground="{StaticResource ButtonTextDarkBrush}" VerticalAlignment="Center" ToolTip.Tip="Check for application updates" />
@@ -319,15 +319,22 @@
                 <Border.Effect>
                     <DropShadowEffect OffsetX="0" OffsetY="0" Color="{StaticResource TerminalGlowColor}" BlurRadius="2" Opacity="0.4" />
                 </Border.Effect>
-                <ScrollViewer x:Name="LogViewerScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="10" ToolTip.Tip="Scroll to review application activity">
-                    <SelectableTextBlock x:Name="LogViewer"
-                                         FontFamily="Consolas"
-                                         FontSize="13"
-                                         Foreground="{StaticResource TerminalForegroundBrush}"
-                                         TextWrapping="NoWrap"
-                                         VerticalAlignment="Top"
-                                         ToolTip.Tip="Application activity log" />
-                </ScrollViewer>
+                <TextBox x:Name="LogViewer"
+                         AcceptsReturn="True"
+                         IsReadOnly="True"
+                         IsUndoEnabled="False"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         Foreground="{StaticResource TerminalForegroundBrush}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         TextWrapping="NoWrap"
+                         VerticalContentAlignment="Top"
+                         Padding="10"
+                         MinHeight="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ToolTip.Tip="Application activity log" />
             </Border>
 
             <!-- Stats Panel -->

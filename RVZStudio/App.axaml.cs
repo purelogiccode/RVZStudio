@@ -195,7 +195,10 @@ public class App : Application
     {
         if (e.ExceptionObject is Exception exception)
         {
-            Log.Fatal(exception, "AppDomain.UnhandledException");
+            // Fatal paths report once synchronously; mark the event so the fire-and-forget
+            // BugReportSink does not send a duplicate report.
+            Log.ForContext(BugReportSink.ReportedExternallyProperty, true)
+                .Fatal(exception, "AppDomain.UnhandledException");
             // Fatal: block briefly to try to send the report before the process exits
             TryReportFatal("AppDomain.UnhandledException", exception);
         }
@@ -215,7 +218,10 @@ public class App : Application
                 e.Handled = true;
                 break;
             default:
-                Log.Fatal(ex, "Application.DispatcherUnhandledException (fatal)");
+                // Fatal paths report once synchronously; mark the event so the fire-and-forget
+                // BugReportSink does not send a duplicate report.
+                Log.ForContext(BugReportSink.ReportedExternallyProperty, true)
+                    .Fatal(ex, "Application.DispatcherUnhandledException (fatal)");
                 // Mark the exception as handled so the process does not terminate before the
                 // user can read the dialog; the application shuts down once it is dismissed.
                 e.Handled = true;
@@ -276,8 +282,42 @@ public class App : Application
 
     private static void TaskScheduler_UnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
     {
-        Log.Error(e.Exception, "TaskScheduler.UnobservedTaskException");
+        // Out-of-memory fallbacks are expected resource limits, not application defects, so
+        // keep them below the bug-report threshold. Other unobserved failures are reported.
+        if (IsOutOfMemoryException(e.Exception))
+        {
+            Log.Information(e.Exception, "TaskScheduler.UnobservedTaskException (out of memory)");
+        }
+        else
+        {
+            Log.Error(e.Exception, "TaskScheduler.UnobservedTaskException");
+        }
+
         e.SetObserved();
+    }
+
+    /// <summary>
+    /// Returns true when the exception, or any exception it wraps (including every inner
+    /// exception of an <see cref="AggregateException"/>), is an <see cref="OutOfMemoryException"/>.
+    /// </summary>
+    /// <param name="exception">The exception to inspect.</param>
+    /// <returns>true when an out-of-memory exception is present; otherwise, false.</returns>
+    internal static bool IsOutOfMemoryException(Exception? exception)
+    {
+        if (exception is null) return false;
+        if (exception is OutOfMemoryException) return true;
+
+        if (exception is AggregateException aggregate)
+        {
+            foreach (var inner in aggregate.InnerExceptions)
+            {
+                if (IsOutOfMemoryException(inner)) return true;
+            }
+
+            return false;
+        }
+
+        return IsOutOfMemoryException(exception.InnerException);
     }
 
     /// <summary>

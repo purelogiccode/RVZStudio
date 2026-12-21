@@ -69,8 +69,8 @@ public partial class AboutWindow : Window
         }
         catch (Exception ex)
         {
-            // Notify developer through Serilog (Warning+ is forwarded to the Bug Report API)
-            Log.Error(ex, "Error opening URL {Url}", url);
+            // No default browser/handler is an expected environment condition, not a bug.
+            Log.Information(ex, "Could not open URL {Url}", url);
 
             // Notify user
             _ = MessageBox.ShowAsync(null, $"Unable to open link: {ex.Message}",

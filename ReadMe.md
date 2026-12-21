@@ -43,10 +43,9 @@ Full documentation lives in the [`docs/`](docs/README.md) folder:
 
 ## What's New
 
-**Version 2.7.0** expands the release packaging: Windows ships as a portable ZIP and an
-Inno Setup installer, Linux as `.deb`, `.rpm`, `.AppImage` and `.tar.gz` for x64 and ARM64, and
-macOS Apple Silicon as a `.dmg`. See the [What's New](docs/WhatsNew.md) page for the full list of
-changes.
+**Version 2.8.0** adds verified automatic updates for Windows, Linux and macOS packages, and
+fixes an on-screen log-viewer out-of-memory crash along with several batch and diagnostics
+issues. See the [What's New](docs/WhatsNew.md) page for the full list of changes.
 
 ## Overview
 
@@ -90,7 +89,7 @@ The application ships for **Windows and Linux** on both **x64 and ARM64** archit
 - **Collapsible Settings Panels**: Settings sections use Expander controls (collapsed by default) to reduce visual clutter in all tabs.
 - **Screenshot Capture**: Press F8 to capture the application window as a PNG screenshot.
 - **Thread-Safe Dialogs**: Robust UI handling that prevents crashes when showing error messages or update prompts from background threads.
-- **Auto-Update Checking**: Accurate version comparison between GitHub release tags and assembly versions with seamless GitHub integration.
+- **Verified Automatic Updates**: Accurate version comparison between GitHub release tags and assembly versions, with in-app download progress, SHA-256 verification against `SHA256SUMS.txt`, detached in-place installation and automatic restart for Windows, Linux AppImage/tarball and macOS app bundles.
 
 ### Technical Features
 - **Native RVZ Engine**: Built-in `RVZSharp` library encodes, decodes and verifies disc images natively (100% managed codecs), with automatic fallback to `DolphinTool` whenever the library fails or DolphinTool is required.

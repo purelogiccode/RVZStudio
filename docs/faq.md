@@ -48,8 +48,16 @@ original ISO byte-for-byte.
 
 ### Does it work without an internet connection?
 
-Yes. Internet access is only used for the optional update check and anonymous error/usage
-reporting.
+Yes. Internet access is only used for the optional update check, automatic update downloads and
+anonymous error/usage reporting. Updates are never downloaded or installed without your consent.
+
+### How do automatic updates work?
+
+RVZStudio checks GitHub for a newer release, downloads the package matching your platform and
+architecture, verifies it against the release's `SHA256SUMS.txt`, closes and restarts through a
+small detached updater. Portable Windows ZIP, AppImage and macOS app bundles update in place;
+system packages and read-only locations open the release page instead. See the
+[User Guide](user-guide.md) for details.
 
 ### What data does RVZStudio send?
 

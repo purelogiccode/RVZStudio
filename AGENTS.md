@@ -15,7 +15,7 @@ RVZStudio is a cross-platform Avalonia desktop application for GameCube and Wii 
 - **Explore** disc file systems, copy files/folders out and compute SHA-256 hashes.
 - **Package** Windows x64/ARM64, Linux x64/ARM64 and macOS Apple Silicon artifacts.
 
-The application targets **.NET 11** and uses **Avalonia 12.2.1**. RVZSharp is the primary engine;
+The application targets **.NET 11** and uses **Avalonia 12.2.2** and **RVZSharp 1.4.0**. RVZSharp is the primary engine;
 DolphinTool and 7-Zip (`7za`) are optional fallbacks.
 
 ## Repository layout

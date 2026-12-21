@@ -1,5 +1,45 @@
 # What's New
 
+## Version 2.8.0
+
+RVZStudio 2.8.0 adds verified automatic updates and fixes a log-viewer out-of-memory crash
+reported by users.
+
+### Highlights
+
+- **Verified automatic updates** - when a newer release is available, RVZStudio shows the release
+  notes and offers to download, install and restart automatically. Downloads show progress and
+  support **Cancel**. Every package is verified against the release's `SHA256SUMS.txt` (size and
+  SHA-256) before a detached updater replaces the application files and relaunches it.
+- **Platform-aware packages** - Windows portable ZIP or Inno Setup installer, Linux AppImage or
+  portable `.tar.gz`, and the macOS `RVZStudio.app` DMG are updated in place. System packages
+  (`.deb`/`.rpm`) and read-only locations fall back to the release download page with an
+  explanation.
+- **Update integrity** - the Release workflow now publishes `SHA256SUMS.txt` next to every
+  artifact, and the updater refuses packages missing a trusted checksum entry.
+
+### Fixes
+
+- Fixed an `OutOfMemoryException` crash in the Avalonia/Skia text layout caused by the on-screen
+  log viewer growing without limit. The viewer is now a read-only `TextBox` fed by a bounded,
+  throttled `LogViewBuffer` (2,000 lines, 1,000 characters per line, 200,000 displayed
+  characters, capped pending backlog), so heavy logging cannot exhaust native glyph memory.
+- Unobserved task `OutOfMemoryException`s are now classified as expected resource limits instead
+  of generating bug reports, and fatal crashes are reported once instead of twice.
+- The extraction tab file list now also lists supported archive inputs (`.zip`, `.7z`, `.rar`)
+  when a folder is selected, matching the extraction service and drag-and-drop behavior.
+- Fixed batch elapsed time resetting to zero/stalling because the operation stats were reset a
+  second time after the timer started.
+- Hardened the UI log sink against throwing or re-entrant subscribers, and reduced bug-report
+  noise for expected environment failures such as an unavailable browser handler.
+- Updated dependencies: Avalonia 12.2.2, RVZSharp 1.4.0, Roslynator 5.1.0 and Meziantou 3.0.359.
+
+### Notes
+
+- Release builds remain framework-dependent: install the [.NET 11 runtime](https://dotnet.microsoft.com/download/dotnet/11.0).
+- Automatic updates are available for published single-file builds from releases that include
+  `SHA256SUMS.txt`; older releases and unsupported installation layouts open the release page.
+
 ## Version 2.7.0
 
 RVZStudio 2.7.0 expands the release packaging so every supported platform has a native

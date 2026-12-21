@@ -12,6 +12,10 @@ public class UiLogSink : ILogEventSink
 {
     private readonly IFormatProvider? _formatProvider;
 
+    // Guards against a subscriber that logs again (directly or through the pipeline),
+    // which would otherwise recurse into Emit while it is still running.
+    [ThreadStatic] private static bool _isEmitting;
+
     /// <summary>
     /// Event arguments for <see cref="MessageLogged"/>: a pre-formatted, timestamped
     /// log line ready for display.
@@ -42,11 +46,27 @@ public class UiLogSink : ILogEventSink
     /// <param name="logEvent">The log event to forward to the UI.</param>
     public void Emit(LogEvent logEvent)
     {
+        if (_isEmitting) return;
+
         var handler = MessageLogged;
         if (handler is null) return;
 
-        var message = logEvent.RenderMessage(_formatProvider);
-        var line = $"[{logEvent.Timestamp:HH:mm:ss.fff}] {message}";
-        handler(null, new LogMessageEventArgs(line));
+        try
+        {
+            _isEmitting = true;
+            var message = logEvent.RenderMessage(_formatProvider);
+            var line = $"[{logEvent.Timestamp:HH:mm:ss.fff}] {message}";
+            handler(null, new LogMessageEventArgs(line));
+        }
+        catch (Exception ex)
+        {
+            // A failing subscriber must never propagate back into the Serilog pipeline, and
+            // logging about the failure through Serilog would recurse, so use the self-log.
+            Serilog.Debugging.SelfLog.WriteLine("UiLogSink subscriber failed to handle a log event: {0}", ex);
+        }
+        finally
+        {
+            _isEmitting = false;
+        }
     }
 }

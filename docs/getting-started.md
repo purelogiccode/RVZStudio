@@ -30,7 +30,7 @@ RVZStudio locates the helper tools next to the application binary. The expected 
 
 Download the package for your platform from the
 [Releases page](https://github.com/purelogiccode/RVZStudio/releases). The latest version is
-**2.7.0**:
+**2.8.0**:
 
 | Platform | Architecture | Packages |
 |----------|--------------|----------|
@@ -57,24 +57,25 @@ Choose one package format for your distribution:
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./RVZStudio_2.7.0_linux-x64.deb
+sudo apt install ./RVZStudio_2.8.0_linux-x64.deb
 
 # Fedora / RHEL / openSUSE
-sudo dnf install ./RVZStudio_2.7.0_linux-x64.rpm
+sudo dnf install ./RVZStudio_2.8.0_linux-x64.rpm
 
 # Portable AppImage
-chmod +x RVZStudio_2.7.0_linux-x64.AppImage
-./RVZStudio_2.7.0_linux-x64.AppImage
+chmod +x RVZStudio_2.8.0_linux-x64.AppImage
+./RVZStudio_2.8.0_linux-x64.AppImage
 
 # Portable tarball
-tar -xzf RVZStudio_2.7.0_linux-x64.tar.gz
+tar -xzf RVZStudio_2.8.0_linux-x64.tar.gz
 cd RVZStudio
 chmod +x RVZStudio 7za*
 ./RVZStudio
 ```
 
 Replace `linux-x64` with `linux-arm64` on ARM64 systems. The `.deb` and `.rpm` packages install
-`rvzstudio` under `/opt/rvzstudio` and add a desktop entry.
+`rvzstudio` under `/opt/rvzstudio` and add a desktop entry. They are updated through the system
+package manager; portable AppImage and `.tar.gz` installs can update themselves in place.
 
 ### macOS
 
@@ -90,6 +91,11 @@ Replace `linux-x64` with `linux-arm64` on ARM64 systems. The `.deb` and `.rpm` p
 > **Tip:** RVZStudio automatically adds the execute permission to the bundled helper tools when
 > it can. If your extraction tool stripped permissions, run `chmod +x` on the helper binaries.
 
+Portable Windows ZIP, AppImage and the macOS `RVZStudio.app` bundle can install verified automatic
+updates in place when their folder is writable by the current user. Windows Setup installs use
+the Setup package for updates; system-wide Linux `.deb`/`.rpm` installs fall back to the release
+page so the package manager can update them.
+
 ## First launch
 
 When RVZStudio starts it performs three checks:
@@ -98,8 +104,10 @@ When RVZStudio starts it performs three checks:
    the application folder and reports the result. DolphinTool is optional: when it is missing the
    native RVZSharp engine still handles conversion, extraction and verification, and the log notes
    that the fallback is unavailable.
-2. **Update check** — the application queries GitHub for the latest release and logs whether a
-   newer version is available.
+2. **Update check** - the application queries GitHub for the latest release and logs whether a
+   newer version is available. If automatic updating is supported for the installation, RVZStudio
+   offers to download, verify and install the update, then restarts automatically. Otherwise it
+   offers to open the release download page.
 3. **Usage statistics** — an anonymous launch statistic is sent to the developer's stats service.
    Network failures are ignored silently.
 

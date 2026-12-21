@@ -15,5 +15,8 @@ public enum OperationType
     Verification,
 
     /// <summary>A batch extraction is running.</summary>
-    Extraction
+    Extraction,
+
+    /// <summary>An automatic application update is being downloaded or prepared.</summary>
+    Update
 }

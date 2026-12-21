@@ -1,4 +1,6 @@
 using Avalonia;
+using RVZStudio.services;
+using Serilog;
 
 namespace RVZStudio;
 
@@ -8,7 +10,7 @@ namespace RVZStudio;
 internal static class Program
 {
     /// <summary>
-    /// Starts the Avalonia desktop application.
+    /// Starts the Avalonia desktop application or the detached update helper.
     /// </summary>
     /// <param name="args">Command-line arguments passed to the application.</param>
     /// <remarks>
@@ -18,15 +20,62 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // The detached update helper reuses the application executable with this switch; it
+        // must run before Avalonia is initialized so no window or UI thread is created.
+        if (UpdateApplier.TryGetManifestPath(args, out var manifestPath))
+        {
+            ConfigureUpdateHelperLogging();
+            try
+            {
+                Environment.ExitCode = UpdateApplier.Run(manifestPath);
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
+
+            return;
+        }
+
         try
         {
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Fatal(ex, "Application terminated unexpectedly");
-            Serilog.Log.CloseAndFlush();
+            Log.Fatal(ex, "Application terminated unexpectedly");
+            Log.CloseAndFlush();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Configures a minimal file logger for the detached update helper process.
+    /// </summary>
+    private static void ConfigureUpdateHelperLogging()
+    {
+        try
+        {
+            var logPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "RVZStudio",
+                "logs",
+                "updater-log-.txt");
+
+            Log.Logger = new LoggerConfiguration()
+                .MinimumLevel.Information()
+                .WriteTo.File(
+                    logPath,
+                    outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {Message:lj}{NewLine}{Exception}",
+                    rollingInterval: RollingInterval.Day,
+                    fileSizeLimitBytes: 10 * 1024 * 1024,
+                    rollOnFileSizeLimit: true,
+                    retainedFileCountLimit: 3)
+                .CreateLogger();
+        }
+        catch
+        {
+            // Logging is best effort; the helper reports success through its exit code.
         }
     }
 
@@ -57,7 +106,7 @@ internal static class Program
     {
         try
         {
-            Serilog.Log.Debug("{AvaloniaMessage}", message);
+            Log.Debug("{AvaloniaMessage}", message);
         }
         catch
         {

@@ -2,14 +2,15 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Threading.Channels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RVZStudio.dialogs;
 using RVZStudio.Models;
 using RVZStudio.services;
@@ -41,6 +42,7 @@ public partial class MainWindow : Window, IDisposable
     private DiscExplorerSession? _explorerSession;
     private readonly ObservableCollection<ExplorerTreeNode> _explorerRoots = new();
     private bool _isExplorerBusy;
+    private bool _isCheckingForUpdates;
 
     private const string GitHubApiUrl = "https://api.github.com/repos/purelogiccode/RVZStudio/releases/latest";
 
@@ -142,10 +144,12 @@ public partial class MainWindow : Window, IDisposable
     }
 
 
-    // Log batching
-    private readonly Channel<string> _logChannel = Channel.CreateUnbounded<string>();
-    private readonly Task? _logProcessorTask;
-    private int _logLineCount;
+    // On-screen log limits: a chatty tool or exception dump must never grow the viewer
+    // without limit or queue unbounded updates on the dispatcher.
+    private static readonly TimeSpan LogFlushInterval = TimeSpan.FromMilliseconds(100);
+    private const int MaxLogLinesPerFlush = 200;
+    private readonly LogViewBuffer _logBuffer = new();
+    private readonly DispatcherTimer _logFlushTimer = new() { Interval = LogFlushInterval };
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindow"/> class.
@@ -156,8 +160,9 @@ public partial class MainWindow : Window, IDisposable
         InitializeComponent();
         _cts = new CancellationTokenSource();
 
-        // Start log processor and subscribe the UI sink
-        _logProcessorTask = Task.Run(ProcessLogsAsync);
+        // Start the throttled log flush timer and subscribe the UI sink
+        _logFlushTimer.Tick += (_, _) => FlushPendingLogLines();
+        _logFlushTimer.Start();
         UiLogSink.MessageLogged += EnqueueLogLine;
 
         // The BugReportService is now initialized and managed by the App class.
@@ -173,9 +178,9 @@ public partial class MainWindow : Window, IDisposable
 
         LogMessage("Welcome to RVZStudio.");
         LogMessage("");
-        LogMessage("Use the 'Convert to RVZ' tab to convert ISO, GCM, WBFS, GCZ, WIA or NKIT.ISO files to RVZ.");
+        LogMessage("Use the 'Convert to RVZ' tab to convert ISO, GCM, WBFS, GCZ, WIA, CISO/WBI, TGC, NFS, NKIT.ISO or archive files to RVZ.");
         LogMessage("Use the 'Verify Integrity of RVZ' tab to check the integrity of RVZ files.");
-        LogMessage("Use the 'Extract from RVZ' tab to convert RVZ files to ISO, WBFS, GCZ or WIA format.");
+        LogMessage("Use the 'Extract from RVZ' tab to convert RVZ files to ISO, WBFS, GCZ, WIA, CISO or TGC format.");
         LogMessage("");
         LogMessage("");
 
@@ -273,6 +278,8 @@ public partial class MainWindow : Window, IDisposable
         try
         {
             UiLogSink.MessageLogged -= EnqueueLogLine;
+            _isShuttingDown = true;
+            _logFlushTimer.Stop();
             _ = Task.Run(Dispose);
         }
         catch (Exception ex)
@@ -299,7 +306,6 @@ public partial class MainWindow : Window, IDisposable
             }
 
             _isShuttingDown = true;
-            _logChannel.Writer.TryComplete();
 
             if (_runningTask is not { IsCompleted: false })
             {
@@ -379,24 +385,15 @@ public partial class MainWindow : Window, IDisposable
         }
     }
 
-    private const int MaxLogLines = 5000;
-
     /// <summary>
     /// Called by <see cref="UiLogSink"/> for every log event. Writes the pre-formatted
-    /// line into the bounded channel so <see cref="ProcessLogsAsync"/> can batch it to the UI.
+    /// line into the bounded buffer so <see cref="FlushPendingLogLines"/> can batch it to the UI.
     /// </summary>
     private void EnqueueLogLine(object? sender, UiLogSink.LogMessageEventArgs e)
     {
-        if (_disposed) return;
+        if (_disposed || _isShuttingDown) return;
 
-        try
-        {
-            _logChannel.Writer.TryWrite(e.Message);
-        }
-        catch (ChannelClosedException)
-        {
-            // Channel is closed, ignore
-        }
+        _logBuffer.Enqueue(e.Message);
     }
 
     /// <summary>
@@ -412,92 +409,77 @@ public partial class MainWindow : Window, IDisposable
         Log.Information("{Message:l}", message);
     }
 
-    private void AppendLogText(string text)
-    {
-        LogViewer.Text = string.Concat(LogViewer.Text, text);
-        _logLineCount += text.Count(static c => c == '\n');
-    }
-
+    /// <summary>
+    /// Clears the on-screen log and discards any lines waiting for the next flush.
+    /// </summary>
     private void ClearLogViewer()
     {
+        _logBuffer.Clear();
         LogViewer.Text = string.Empty;
-        _logLineCount = 0;
     }
 
-    private async Task ProcessLogsAsync()
+    /// <summary>
+    /// Appends a bounded batch of pending lines to the viewer and drops the oldest lines
+    /// beyond the display limits. Runs on the UI thread from the flush timer, so a burst of
+    /// logging cannot flood the dispatcher or grow the text control without limit.
+    /// </summary>
+    private void FlushPendingLogLines()
     {
-        var batch = new List<string>();
-        while (!_isShuttingDown && await _logChannel.Reader.WaitToReadAsync())
+        if (_disposed || _isShuttingDown) return;
+
+        try
         {
-            while (!_isShuttingDown && _logChannel.Reader.TryRead(out var log))
+            var drained = _logBuffer.Drain(MaxLogLinesPerFlush);
+            if (drained.Count == 0) return;
+
+            // Only scroll to end if the user is already at the bottom (or very close to it).
+            // This allows users to scroll up to read previous logs without being snapped back.
+            var wasAtBottom = IsLogViewerAtBottom();
+
+            if (_logBuffer.Commit(drained))
             {
-                batch.Add(log);
-                if (batch.Count >= 50) break; // Process in batches of 50
+                LogViewer.Text = string.Join(Environment.NewLine, _logBuffer.Snapshot()) + Environment.NewLine;
+                wasAtBottom = true;
+            }
+            else
+            {
+                LogViewer.Text = (LogViewer.Text ?? string.Empty) +
+                                 string.Join(Environment.NewLine, drained) + Environment.NewLine;
             }
 
-            if (batch.Count > 0)
+            if (wasAtBottom)
             {
-                if (_isShuttingDown)
-                {
-                    // Skip UI updates during shutdown to prevent freeze
-                    batch.Clear();
-                    break;
-                }
-                else
-                {
-                    var combinedLogs = string.Join(Environment.NewLine, batch) + Environment.NewLine;
-                    batch.Clear();
-
-                    try
-                    {
-                        if (Application.Current is null) return;
-
-                        await Dispatcher.UIThread.InvokeAsync(() =>
-                        {
-                            if (_disposed) return;
-
-                            // Only scroll to end if the user is already at the bottom (or very close to it)
-                            // This allows users to scroll up to read previous logs without being snapped back
-                            var isAtBottom = LogViewerScrollViewer.Offset.Y + LogViewerScrollViewer.Viewport.Height >=
-                                             LogViewerScrollViewer.Extent.Height - 10;
-
-                            AppendLogText(combinedLogs);
-
-                            // Efficiently clear log if it exceeds the limit to prevent UI freeze
-                            if (_logLineCount > MaxLogLines)
-                            {
-                                ClearLogViewer();
-                                AppendLogText(
-                                    $"[{DateTime.Now:HH:mm:ss.fff}] --- Log cleared (exceeded {MaxLogLines} lines) to prevent UI freeze ---{Environment.NewLine}");
-                                isAtBottom = true; // Always scroll to end after clear
-                            }
-
-                            if (isAtBottom)
-                            {
-                                LogViewerScrollViewer.ScrollToEnd();
-                            }
-                        }, DispatcherPriority.Background);
-                    }
-                    catch (Exception ex)
-                    {
-                        // Silently fail if the Dispatcher is shutting down.
-                        // Log directly (not through the UI sink) to avoid re-entry into the
-                        // channel that is already failing.
-                        if (ex is not InvalidOperationException && ex is not TaskCanceledException)
-                        {
-                            Log.Error(ex, "Error in ProcessLogsAsync Dispatcher operation");
-                        }
-                    }
-                }
-            }
-
-            // Small delay to allow batching more logs if they are arriving rapidly
-            // Check shutdown flag before delay to exit quickly
-            if (!_isShuttingDown)
-            {
-                await Task.Delay(100);
+                ScrollLogViewerToEnd();
             }
         }
+        catch (Exception ex)
+        {
+            // Never log this through Serilog: the UI sink is part of the same pipeline, so a
+            // persistent viewer failure would feed back into this method forever.
+            Serilog.Debugging.SelfLog.WriteLine(
+                "Failed to append messages to the on-screen log viewer: {0}", ex);
+        }
+    }
+
+    private bool IsLogViewerAtBottom()
+    {
+        var scroller = LogViewer.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        if (scroller is null) return true;
+
+        return scroller.Offset.Y + scroller.Viewport.Height >= scroller.Extent.Height - 10;
+    }
+
+    private void ScrollLogViewerToEnd()
+    {
+        // Defer the scroll until after the next layout pass so the extent includes the new text.
+        Dispatcher.UIThread.Post(() =>
+        {
+            var scroller = LogViewer.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            if (scroller is null) return;
+
+            var maximum = Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height);
+            scroller.Offset = new Vector(scroller.Offset.X, maximum);
+        }, DispatcherPriority.Background);
     }
 
     private async void BrowseInputButton_ClickAsync(object? sender, RoutedEventArgs e)
@@ -766,6 +748,7 @@ public partial class MainWindow : Window, IDisposable
                 OperationType.Conversion => "conversion",
                 OperationType.Verification => "verification",
                 OperationType.Extraction => "extraction",
+                OperationType.Update => "update",
                 _ => "operation"
             };
 
@@ -808,6 +791,7 @@ public partial class MainWindow : Window, IDisposable
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 MainTabControl.IsEnabled = enabled;
+                CheckForUpdatesButton.IsEnabled = enabled;
 
                 InputFolderTextBox.IsEnabled = enabled;
                 OutputFolderTextBox.IsEnabled = enabled;
@@ -985,8 +969,6 @@ public partial class MainWindow : Window, IDisposable
     {
         try
         {
-            ResetOperationStats();
-
             lock (_statsLock)
             {
                 _totalFilesToProcess = files.Length;
@@ -1190,6 +1172,21 @@ public partial class MainWindow : Window, IDisposable
 
     private async Task CheckForUpdatesAsync(bool isManualCheck)
     {
+        if (_isCheckingForUpdates) return;
+
+        _isCheckingForUpdates = true;
+        try
+        {
+            await CheckForUpdatesCoreAsync(isManualCheck);
+        }
+        finally
+        {
+            _isCheckingForUpdates = false;
+        }
+    }
+
+    private async Task CheckForUpdatesCoreAsync(bool isManualCheck)
+    {
         LogMessage("Checking for updates...");
         try
         {
@@ -1197,19 +1194,33 @@ public partial class MainWindow : Window, IDisposable
 
             if (isUpdateAvailable && latestRelease != null)
             {
-                LogMessage($"New version available: {latestRelease.Name}");
+                var version = UpdateService.GetReleaseVersionString(latestRelease.TagName) ??
+                              latestRelease.Name;
+                LogMessage($"New version available: {version}");
                 var currentVersion = Assembly.GetExecutingAssembly().GetName().Version;
-                var message = $"A new version ({latestRelease.Name}) is available!\n" +
+
+                if (!_updateService.CanAutoUpdate(latestRelease, out var reason))
+                {
+                    LogMessage($"Automatic update is not available for this installation: {reason}");
+                    await OfferUpdateDownloadPageAsync(latestRelease, version, currentVersion, reason);
+                    return;
+                }
+
+                var message = $"A new version ({version}) is available!\n" +
                               $"You are currently using version {currentVersion}.\n\n" +
                               $"Release Notes:\n{latestRelease.Body}\n\n" +
-                              "Would you like to go to the download page?";
+                              "Would you like to download, install and restart RVZStudio now?";
 
                 var result = await ShowMessageBoxAsync(message, "Update Available", MessageBoxButton.YesNo,
                     MessageBoxImage.Information);
 
                 if (result == MessageBoxResult.Yes)
                 {
-                    OpenUrl(latestRelease.HtmlUrl);
+                    await RunAutomaticUpdateAsync(latestRelease, version);
+                }
+                else
+                {
+                    LogMessage($"Update to version {version} was postponed by the user.");
                 }
             }
             else
@@ -1260,6 +1271,139 @@ public partial class MainWindow : Window, IDisposable
         }
     }
 
+    private async Task OfferUpdateDownloadPageAsync(GitHubRelease latestRelease, string version,
+        Version? currentVersion, string? reason)
+    {
+        var reasonSuffix = string.IsNullOrWhiteSpace(reason) ? string.Empty : $"\n\n{reason}";
+        var message = $"A new version ({version}) is available!\n" +
+                      $"You are currently using version {currentVersion}.\n\n" +
+                      $"Release Notes:\n{latestRelease.Body}{reasonSuffix}\n\n" +
+                      "Would you like to go to the download page?";
+
+        var result = await ShowMessageBoxAsync(message, "Update Available", MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+
+        if (result == MessageBoxResult.Yes)
+        {
+            OpenUrl(latestRelease.HtmlUrl);
+        }
+    }
+
+    private async Task RunAutomaticUpdateAsync(GitHubRelease latestRelease, string version)
+    {
+        if (_runningTask is { IsCompleted: false } || _currentOperation != OperationType.None)
+        {
+            LogMessage("Cannot update while another operation is in progress.");
+            await ShowMessageBoxAsync(
+                "Please wait for the current operation to complete before installing the update.",
+                "Update Available", MessageBoxButton.Ok, MessageBoxImage.Warning);
+            return;
+        }
+
+        CancellationToken token;
+        lock (_ctsLock)
+        {
+            using (_cts)
+            {
+                _cts = new CancellationTokenSource();
+            }
+
+            token = _cts.Token;
+        }
+
+        _currentOperation = OperationType.Update;
+        await SetControlsStateAsync(false);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            FileProgressBar.IsIndeterminate = true;
+            FileProgressBar.Value = 0;
+            FileProgressBar.Maximum = 100;
+            ProgressBar.IsIndeterminate = false;
+            ProgressBar.Maximum = 1;
+            ProgressBar.Value = 0;
+            StatusBarText.Text = $"Preparing update {version}...";
+        });
+
+        var updateInProgress = new StrongBox<bool>(true);
+        var progress = new Progress<UpdateProgress>(item =>
+        {
+            if (!updateInProgress.Value) return;
+
+            StatusBarText.Text = item.StatusText;
+            if (item.Percent is { } percent)
+            {
+                FileProgressBar.IsIndeterminate = false;
+                FileProgressBar.Maximum = 100;
+                FileProgressBar.Value = percent;
+            }
+            else
+            {
+                FileProgressBar.IsIndeterminate = true;
+            }
+        });
+
+        LogMessage($"Downloading and preparing update {version}...");
+        try
+        {
+            var updateTask = Task.Run(
+                () => _updateService.DownloadAndLaunchInstallerAsync(latestRelease, progress, token),
+                token);
+            _runningTask = updateTask;
+            await updateTask;
+
+            updateInProgress.Value = false;
+            _runningTask = null;
+            _currentOperation = OperationType.None;
+            LogMessage($"Update {version} is ready; restarting RVZStudio to apply it.");
+            Close();
+        }
+        catch (OperationCanceledException)
+        {
+            updateInProgress.Value = false;
+            _runningTask = null;
+            LogMessage($"Automatic update to version {version} was canceled.");
+            await RestoreAfterUpdateFailureAsync("Update canceled.");
+        }
+        catch (UpdateException ex)
+        {
+            updateInProgress.Value = false;
+            _runningTask = null;
+            LogMessage($"Automatic update to version {version} failed: {ex.Message}");
+            await RestoreAfterUpdateFailureAsync("Update failed.");
+            await OfferManualUpdateDownloadAsync(latestRelease, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            updateInProgress.Value = false;
+            _runningTask = null;
+            LogMessage($"Automatic update to version {version} failed: {ex.Message}");
+            await ReportBugAsync($"Automatic update to version {version} failed", ex);
+            await RestoreAfterUpdateFailureAsync("Update failed.");
+            await OfferManualUpdateDownloadAsync(latestRelease,
+                "An unexpected error occurred while preparing the update.");
+        }
+    }
+
+    private async Task RestoreAfterUpdateFailureAsync(string status)
+    {
+        await SetControlsStateAsync(true);
+        UpdateStatusBar(status);
+        LogMessage(status);
+    }
+
+    private async Task OfferManualUpdateDownloadAsync(GitHubRelease latestRelease, string errorMessage)
+    {
+        var result = await ShowMessageBoxAsync(
+            $"The automatic update could not be completed:\n\n{errorMessage}\n\n" +
+            "Would you like to open the release page to download it manually?",
+            "Update Failed", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+        if (result == MessageBoxResult.Yes)
+        {
+            OpenUrl(latestRelease.HtmlUrl);
+        }
+    }
+
     private void OpenUrl(string url)
     {
         try
@@ -1272,9 +1416,9 @@ public partial class MainWindow : Window, IDisposable
         }
         catch (Exception ex)
         {
-            var errorMessage = $"Error opening URL: {url}. Exception: {ex.Message}";
+            // No default browser/handler is an expected environment condition, not a bug.
+            var errorMessage = $"Unable to open URL: {url}. Exception: {ex.Message}";
             LogMessage(errorMessage);
-            _ = ReportBugAsync(errorMessage, ex);
             _ = ShowMessageBoxAsync($"Unable to open link: {ex.Message}", "Error", MessageBoxButton.Ok,
                 MessageBoxImage.Error);
         }
@@ -1319,32 +1463,9 @@ public partial class MainWindow : Window, IDisposable
 
         try
         {
-            // Signal shutdown to ensure log processor exits quickly
+            // Signal shutdown and release any buffered log lines
             _isShuttingDown = true;
-
-            // Complete the log channel to signal the log processor to exit
-            _logChannel.Writer.TryComplete();
-
-            // Wait for the log processor to finish with a reasonable timeout
-            if (_logProcessorTask is { IsCompleted: false })
-            {
-                try
-                {
-                    // Use a longer timeout to ensure all pending logs are processed
-                    // but don't block indefinitely
-                    _logProcessorTask.Wait(TimeSpan.FromSeconds(5));
-                }
-                catch (AggregateException ex) when
-                    (ex.InnerException is OperationCanceledException or TaskCanceledException)
-                {
-                    // Expected during shutdown
-                }
-                catch (Exception ex)
-                {
-                    // Ignore any other exceptions during shutdown, but keep a trace
-                    Log.Debug(ex, "Error waiting for the log processor to stop");
-                }
-            }
+            _logBuffer.Clear();
 
             lock (_ctsLock)
             {
@@ -1658,8 +1779,6 @@ public partial class MainWindow : Window, IDisposable
     {
         try
         {
-            ResetOperationStats();
-
             lock (_statsLock)
             {
                 _totalFilesToProcess = files.Length;
@@ -2132,7 +2251,7 @@ public partial class MainWindow : Window, IDisposable
             }
 
             var files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly)
-                .Where(file => FileService.IsRvzFile(file))
+                .Where(file => FileService.IsSupportedExtractionInputFile(file))
                 .ToArray();
 
             foreach (var file in files)
@@ -2148,7 +2267,7 @@ public partial class MainWindow : Window, IDisposable
             }
 
             ExtractionFilesDataGrid.ItemsSource = _extractionFiles;
-            LogMessage($"Found {_extractionFiles.Count} RVZ files in extraction folder.");
+            LogMessage($"Found {_extractionFiles.Count} extraction input files in extraction folder.");
         }
         catch (Exception ex)
         {
@@ -2355,8 +2474,6 @@ public partial class MainWindow : Window, IDisposable
     {
         try
         {
-            ResetOperationStats();
-
             lock (_statsLock)
             {
                 _totalFilesToProcess = files.Length;
@@ -2712,6 +2829,7 @@ public partial class MainWindow : Window, IDisposable
                     FileSize = fileInfo.Length,
                     IsSelected = true
                 });
+                existingPaths.Add(file);
                 addedCount++;
             }
 
